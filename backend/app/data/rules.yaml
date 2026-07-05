@@ -283,7 +283,7 @@
     - applyToSpecies: ["lufer", "palamut"]
       scoreBonus: 0
       techniqueHints: ["spin"]
-  messageTR: "WTD surface lure — sabah yüzeyde avlanırlar."
+  messageTR: "Sabah erken yüzey sahtesi çalışır; balık yüzeye basabilir."
   priority: 4
   category: "techniqueTime"
 

@@ -13,6 +13,7 @@ from fastapi import APIRouter, Query, Request
 from app.models.spot import SpotOut
 from app.services.decision import generate_decision
 from app.services.firebase import get_firestore_db
+from app.services.report_store import get_report_signals_map
 from app.services.solunar import compute_solunar
 from app.services.weather import get_weather
 
@@ -53,6 +54,7 @@ async def decision_today(
         offline_mode=offline_mode,
     )
     solunar_data = compute_solunar()
+    report_signals_map = get_report_signals_map([spot.id for spot in spots], db=db)
 
     # v1.3: Pass configs for DI
     scoring_config = getattr(request.app.state, "scoring_config", None)
@@ -68,6 +70,7 @@ async def decision_today(
         weather=weather,
         solunar_data=solunar_data,
         rules=rules,
+        report_signals_map=report_signals_map,
         scoring_config=scoring_config,
         seasonality_config=seasonality_config,
         trace_level=applied_level,

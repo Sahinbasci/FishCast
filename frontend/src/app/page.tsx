@@ -1,95 +1,48 @@
-"use client";
+import HomePageClient from "@/components/home/HomePageClient";
+import { DecisionResponse, SpotSchema, SpotScoreSummarySchema } from "@/lib/schemas";
+import type { DecisionResponseType, SpotScoreSummary, SpotType } from "@/lib/types";
 
-import { useDecision } from "@/hooks/useDecision";
-import { useSpots, useScoresToday } from "@/hooks/useSpots";
-import DaySummary from "@/components/decision/DaySummary";
-import BestWindows from "@/components/decision/BestWindows";
-import RegionCard from "@/components/decision/RegionCard";
-import NoGoOverlay from "@/components/decision/NoGoOverlay";
-import SpotMap from "@/components/map/SpotMap";
+export const dynamic = "force-dynamic";
 
-export default function HomePage() {
-  const { decision, isLoading: decisionLoading } = useDecision();
-  const { spots } = useSpots();
-  const { scores } = useScoresToday();
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000/api/v1";
 
-  if (decisionLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="text-center">
-          <div
-            className="w-12 h-12 mx-auto mb-4 rounded-xl flex items-center justify-center"
-            style={{ background: "var(--gradient-ocean)" }}
-          >
-            <div className="w-5 h-5 border-2 border-white/40 border-t-white rounded-full animate-spin" />
-          </div>
-          <p className="text-slate-500 text-sm">Veriler hesaplanıyor...</p>
-        </div>
-      </div>
-    );
+/** Fetches JSON on the server and validates it against the provided schema. */
+async function fetchServerData<T>(
+  path: string,
+  parser: { parse: (value: unknown) => T },
+): Promise<T | null> {
+  try {
+    const response = await fetch(`${API_URL}${path}`, {
+      cache: "no-store",
+      headers: {
+        Accept: "application/json",
+      },
+    });
+
+    if (!response.ok) {
+      return null;
+    }
+
+    const payload: unknown = await response.json();
+    return parser.parse(payload);
+  } catch {
+    return null;
   }
+}
+
+/** Renders the homepage with server-primed data so first paint is not stuck on a spinner. */
+export default async function HomePage() {
+  const [initialDecision, initialSpots, initialScores] = await Promise.all([
+    fetchServerData<DecisionResponseType>("/decision/today", DecisionResponse),
+    fetchServerData<SpotType[]>("/spots", { parse: (value: unknown) => SpotSchema.array().parse(value) }),
+    fetchServerData<SpotScoreSummary[]>("/scores/today", { parse: (value: unknown) => SpotScoreSummarySchema.array().parse(value) }),
+  ]);
 
   return (
-    <div className="space-y-8">
-      {/* NO-GO Overlay */}
-      {decision?.noGo?.isNoGo && (
-        <NoGoOverlay
-          reasonsTR={decision.noGo.reasonsTR}
-          shelteredExceptions={decision.noGo.shelteredExceptions}
-        />
-      )}
-
-      {/* Weather KPI Cards */}
-      {decision?.daySummary && (
-        <section className="animate-fade-up">
-          <DaySummary summary={decision.daySummary} />
-        </section>
-      )}
-
-      {/* Best Time Windows */}
-      {decision?.bestWindows && decision.bestWindows.length > 0 && (
-        <section className="animate-fade-up" style={{ animationDelay: "0.08s" }}>
-          <h2 className="text-xl font-bold text-white tracking-tight mb-4">
-            En İyi Zaman Pencereleri
-          </h2>
-          <BestWindows windows={decision.bestWindows} />
-        </section>
-      )}
-
-      {/* Region Cards */}
-      <section className="animate-fade-up" style={{ animationDelay: "0.16s" }}>
-        <h2 className="text-xl font-bold text-white tracking-tight mb-4">
-          Öne Çıkan Balık Avı Noktaları
-        </h2>
-        {decision?.regions ? (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {decision.regions.map((region) => (
-              <RegionCard key={region.regionId} region={region} />
-            ))}
-          </div>
-        ) : (
-          <div className="card p-10 text-center text-slate-500">
-            Karar verisi bekleniyor...
-          </div>
-        )}
-      </section>
-
-      {/* Map */}
-      <section id="harita" className="animate-fade-up" style={{ animationDelay: "0.24s" }}>
-        <h2 className="text-xl font-bold text-white tracking-tight mb-4">
-          Harita
-        </h2>
-        {spots ? (
-          <SpotMap spots={spots} scores={scores} />
-        ) : (
-          <div className="h-[400px] card flex items-center justify-center">
-            <div className="text-center">
-              <div className="w-6 h-6 mx-auto mb-2 border-2 border-blue-500/40 border-t-blue-500 rounded-full animate-spin" />
-              <p className="text-slate-500 text-sm">Harita yükleniyor...</p>
-            </div>
-          </div>
-        )}
-      </section>
-    </div>
+    <HomePageClient
+      initialDecision={initialDecision}
+      initialSpots={initialSpots}
+      initialScores={initialScores}
+    />
   );
 }

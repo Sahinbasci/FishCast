@@ -1,26 +1,37 @@
 "use client";
 
 import useSWR from "swr";
-import { API_URL } from "@/lib/constants";
+import { getScoresToday, getSpots } from "@/lib/api";
 import type { SpotType, SpotScoreSummary } from "@/lib/types";
 
-const fetcher = (url: string) => fetch(url).then((r) => r.json());
-
 /** Spots fetch with SWR */
-export function useSpots() {
-  const { data, error, isLoading } = useSWR<SpotType[]>(
-    `${API_URL}/spots`,
-    fetcher,
+export function useSpots(initialSpots?: SpotType[] | null) {
+  const { data, error, isLoading, mutate } = useSWR<SpotType[]>(
+    "spots",
+    getSpots,
+    {
+      fallbackData: initialSpots ?? undefined,
+      revalidateOnFocus: false,
+      shouldRetryOnError: true,
+      errorRetryCount: 2,
+    },
   );
-  return { spots: data, error, isLoading };
+  return { spots: data, error, isLoading, retry: mutate };
 }
 
 /** Scores today fetch with SWR (3 min polling) */
-export function useScoresToday() {
-  const { data, error, isLoading } = useSWR<SpotScoreSummary[]>(
-    `${API_URL}/scores/today`,
-    fetcher,
-    { refreshInterval: 180000 },
+export function useScoresToday(initialScores?: SpotScoreSummary[] | null) {
+  const { data, error, isLoading, mutate } = useSWR<SpotScoreSummary[]>(
+    "scores/today",
+    getScoresToday,
+    {
+      fallbackData: initialScores ?? undefined,
+      refreshInterval: 180000,
+      revalidateOnFocus: false,
+      shouldRetryOnError: true,
+      errorRetryCount: 2,
+      keepPreviousData: true,
+    },
   );
-  return { scores: data, error, isLoading };
+  return { scores: data, error, isLoading, retry: mutate };
 }

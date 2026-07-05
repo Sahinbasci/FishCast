@@ -14,68 +14,62 @@ export default function SpeciesScoreRow({ species }: SpeciesScoreProps) {
   const isDimmed = species.seasonStatus === "closed" || species.seasonStatus === "off";
 
   return (
-    <div className={`card p-5 text-center ${isDimmed ? "opacity-40" : ""}`}>
-      {/* Score Gauge — prominent, centered */}
-      <div className="flex justify-center mb-3">
-        <ScoreGauge score={species.score0to100} size="lg" noGo={species.suppressedByNoGo} />
-      </div>
-
-      {/* Name + Status */}
-      <div className="mb-2">
-        <span className="font-bold text-white text-base">{species.speciesNameTR}</span>
-        <div className="flex items-center justify-center gap-2 mt-1.5">
-          <ModeBadge mode={species.mode} />
-          {seasonCfg && species.seasonStatus !== "active" && (
-            <span
-              className="text-[11px] font-semibold px-2 py-0.5 rounded-full"
-              style={{
-                color: seasonCfg.color,
-                backgroundColor: seasonCfg.bg,
-                border: `1px solid ${seasonCfg.color}25`,
-              }}
-            >
-              {seasonCfg.label}
-            </span>
-          )}
+    <div className={`card p-5 ${isDimmed ? "opacity-45" : ""}`}>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="eyebrow">Tür kartı</p>
+          <div className="mt-3 flex items-center gap-2">
+            <span className="text-lg font-semibold text-[var(--text-primary)]">{species.speciesNameTR}</span>
+            <ModeBadge mode={species.mode} />
+          </div>
+        </div>
+        <div className="flex-shrink-0">
+          <ScoreGauge score={species.score0to100} size="lg" noGo={species.suppressedByNoGo} />
         </div>
       </div>
 
-      {/* Confidence + Best Time */}
-      <div className="flex items-center justify-center gap-3 mb-3">
+      <div className="mt-4 flex flex-wrap items-center gap-2">
         <ConfidenceDot confidence={species.confidence0to1} />
         {species.bestTime && (
-          <span className="text-xs text-slate-500">En iyi: {species.bestTime}</span>
+          <span className="text-xs text-[var(--text-muted)]">En iyi zaman: {species.bestTime}</span>
+        )}
+        {seasonCfg && species.seasonStatus !== "active" && (
+          <span
+            className="rounded-full px-2 py-0.5 text-[11px] font-semibold"
+            style={{
+              color: seasonCfg.color,
+              backgroundColor: seasonCfg.bg,
+              border: `1px solid ${seasonCfg.color}25`,
+            }}
+          >
+            {seasonCfg.label}
+          </span>
         )}
       </div>
 
-      {/* Techniques */}
       {(species.recommendedTechniques.length > 0 || species.avoidTechniques.length > 0) && (
-        <div className="flex flex-wrap justify-center gap-1.5 mb-3">
-          {species.recommendedTechniques.map((t) => (
-            <TechniqueTag key={t.techniqueId} name={t.techniqueNameTR} type="recommended" hint={t.setupHintTR} />
+        <div className="mt-4 flex flex-wrap gap-2">
+          {species.recommendedTechniques.map((technique) => (
+            <TechniqueTag key={technique.techniqueId} name={technique.techniqueNameTR} type="recommended" hint={technique.setupHintTR} />
           ))}
-          {species.avoidTechniques.map((t) => (
-            <TechniqueTag key={t.techniqueId} name={t.techniqueNameTR} type="avoid" reason={t.reasonTR} />
+          {species.avoidTechniques.map((technique) => (
+            <TechniqueTag key={technique.techniqueId} name={technique.techniqueNameTR} type="avoid" reason={technique.reasonTR} />
           ))}
         </div>
       )}
 
-      {/* Breakdown — gated by seasonCfg.showBreakdown */}
       {species.breakdown && seasonCfg?.showBreakdown !== false && (
-        <div
-          className="grid grid-cols-5 gap-1 pt-3 text-xs"
-          style={{ borderTop: "1px solid rgba(255,255,255,0.06)" }}
-        >
+        <div className="mt-5 grid grid-cols-5 gap-2 border-t border-white/8 pt-4 text-xs">
           {[
             { label: "Basınç", value: species.breakdown.pressure },
-            { label: "Rüzgar", value: species.breakdown.wind },
+            { label: "Rüzgâr", value: species.breakdown.wind },
             { label: "Su", value: species.breakdown.seaTemp },
             { label: "Solunar", value: species.breakdown.solunar },
             { label: "Zaman", value: species.breakdown.time },
           ].map((item) => (
-            <div key={item.label} className="text-center">
-              <span className="text-slate-500 block text-[10px]">{item.label}</span>
-              <span className="text-slate-300 font-semibold">{(item.value * 100).toFixed(0)}%</span>
+            <div key={item.label} className="rounded-[var(--radius-md)] bg-white/[0.02] px-2 py-2 text-center">
+              <span className="block text-[10px] uppercase tracking-[0.16em] text-[var(--text-dim)]">{item.label}</span>
+              <span className="mt-1 block font-semibold text-[var(--text-secondary)]">{(item.value * 100).toFixed(0)}%</span>
             </div>
           ))}
         </div>

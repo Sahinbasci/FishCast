@@ -5,6 +5,8 @@ Provides system status, engine version, and ruleset information.
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
+
 from pydantic import BaseModel, Field
 from fastapi import APIRouter, Request
 
@@ -14,6 +16,8 @@ router = APIRouter()
 class HealthResponse(BaseModel):
     """Health check response modeli."""
     status: str = Field(description="Sistem durumu")
+    version: str = Field(description="Uygulama sürümü")
+    timestamp: str = Field(description="Sunucu zamanı (UTC ISO 8601)")
     engine_version: str = Field(
         alias="engineVersion", description="Skor motoru versiyonu"
     )
@@ -49,6 +53,8 @@ async def health_check(request: Request) -> HealthResponse:
     disabled = len(rules) - active
     return HealthResponse(
         status="ok",
+        version="1.4.2",
+        timestamp=datetime.now(tz=timezone.utc).isoformat(),
         engine_version="1.0.0",
         ruleset_version="20260223.1",
         rules_count=len(rules),

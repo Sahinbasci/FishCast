@@ -15,6 +15,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from app.models.spot import SpotOut
 from app.services.decision import SPECIES_NAME_TR, compute_spot_scores
 from app.services.firebase import get_firestore_db
+from app.services.report_store import get_report_signals_map
 from app.services.solunar import compute_solunar
 from app.services.weather import get_weather
 
@@ -40,6 +41,7 @@ async def _get_scores_for_spots(
     )
     solunar_data = compute_solunar()
     now = datetime.now()
+    report_signals_map = get_report_signals_map([spot.id for spot in spots], db=db)
 
     spot_results: dict[str, dict[str, Any]] = {}
     for spot in spots:
@@ -49,6 +51,7 @@ async def _get_scores_for_spots(
             solunar_data=solunar_data,
             rules=rules,
             now=now,
+            report_signals=report_signals_map.get(spot.id),
             scoring_config=scoring_config,
             seasonality_config=seasonality_config,
         )
@@ -173,6 +176,7 @@ async def score_spot_detail(
     )
     solunar_data = compute_solunar()
     now = datetime.now()
+    report_signals = get_report_signals_map([spot.id], db=db).get(spot.id)
 
     result = compute_spot_scores(
         spot=spot,
@@ -180,6 +184,7 @@ async def score_spot_detail(
         solunar_data=solunar_data,
         rules=rules,
         now=now,
+        report_signals=report_signals,
         scoring_config=scoring_config,
         seasonality_config=seasonality_config,
         trace_level=applied_level,

@@ -469,7 +469,7 @@ async def get_weather(
             "cloudCoverPct": 50.0,
             "status": "fallback",
         }
-        data_issues.append("Hava verisi alinamadi — varsayilan degerler kullaniliyor")
+        data_issues.append("Hava verisi alınamadı — varsayılan değerler kullanılıyor")
         quality_flags.append("fallback")
     else:
         quality_flags.append("live")
@@ -492,7 +492,7 @@ async def get_weather(
         if cached and cached.get("seaTempC") is not None:
             sea_temp_c = cached["seaTempC"]
             wave_height_m = cached.get("waveHeightM")
-            data_issues.append("Su sicakligi: cache'ten (Stormglass gecici olarak erisilemez)")
+            data_issues.append("Su sıcaklığı: önbellekten geliyor (Stormglass geçici olarak erişilemez)")
             quality_flags.append("cached")
         else:
             # MONTHLY_SEA_TEMP fallback
@@ -500,8 +500,8 @@ async def get_weather(
             sea_temp_c = MONTHLY_SEA_TEMP[month]
             wave_height_m = None
             data_issues.append(
-                f"Su sicakligi: aylik ortalama ({sea_temp_c}C) kullaniliyor — "
-                "Stormglass verisi alinamadi"
+                f"Su sıcaklığı: aylık ortalama ({sea_temp_c:.1f}°C) kullanılıyor — "
+                "Stormglass verisi alınamadı"
             )
             quality_flags.append("fallback")
 

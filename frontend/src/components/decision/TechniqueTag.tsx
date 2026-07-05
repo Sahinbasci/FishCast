@@ -5,40 +5,26 @@ interface TechniqueTagProps {
   reason?: string;
 }
 
-// Assign unique colors to technique pills for visual variety
-const TECHNIQUE_COLORS: Record<string, string> = {
-  "Çapari": "#22c55e",
-  "Kurşun Arkası": "#f59e0b",
-  "Spin": "#ef4444",
-  "LRF": "#06b6d4",
-  "Surf": "#8b5cf6",
-  "Yemli Dip": "#f97316",
-  "Shore Jig": "#ec4899",
-};
-
 export default function TechniqueTag({ name, type, hint, reason }: TechniqueTagProps) {
   const isRecommended = type === "recommended";
-  const fallbackColor = isRecommended ? "#22c55e" : "#ef4444";
-  const dotColor = isRecommended ? (TECHNIQUE_COLORS[name] || fallbackColor) : "#ef4444";
 
   return (
     <div
-      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold backdrop-blur-md cursor-default transition-all hover:scale-105"
+      className="inline-flex cursor-default items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors"
       style={{
-        color: isRecommended ? "var(--text-primary)" : "#f87171",
-        backgroundColor: isRecommended
-          ? "rgba(255, 255, 255, 0.08)"
-          : "rgba(239, 68, 68, 0.10)",
-        border: `1px solid ${isRecommended ? "rgba(255,255,255,0.12)" : "rgba(239,68,68,0.20)"}`,
-        boxShadow: "inset 0 1px 0 rgba(255,255,255,0.04)",
+        color: isRecommended ? "var(--text-primary)" : "var(--red-light)",
+        backgroundColor: isRecommended ? "rgba(255,255,255,0.05)" : "rgba(217,106,96,0.1)",
+        border: `1px solid ${isRecommended ? "rgba(255,255,255,0.1)" : "rgba(217,106,96,0.18)"}`,
       }}
       title={hint || reason || ""}
     >
       <span
-        className="w-2.5 h-2.5 rounded-full flex-shrink-0"
+        className="h-2 w-2 rounded-full"
         style={{
-          backgroundColor: dotColor,
-          boxShadow: `0 0 6px ${dotColor}60`,
+          backgroundColor: isRecommended ? "var(--teal-primary)" : "var(--red-primary)",
+          boxShadow: isRecommended
+            ? "0 0 0 4px rgba(104,184,176,0.14)"
+            : "0 0 0 4px rgba(217,106,96,0.12)",
         }}
       />
       <span>{name}</span>

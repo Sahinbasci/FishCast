@@ -15,12 +15,15 @@ build/
 node_modules/
 .next/
 out/
+frontend/test-results/
 
 # Environment & secrets
 .env
 .env.*
 .env*.local
 !.env.example
+.runtime/
+backend/.runtime/
 
 # Firebase
 firebase-debug.log
@@ -39,3 +42,23 @@ Thumbs.db
 
 # Vercel
 .vercel
+
+# Caches & generated artifacts
+coverage/
+.turbo/
+.cache/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.swc/
+.codex/
+*.tsbuildinfo
+*.log
+
+# Keys & credentials
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+service-account*.json

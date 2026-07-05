@@ -174,6 +174,53 @@ export const SpeciesScore = z.object({
   breakdown: ScoreBreakdown.optional(),
 });
 
+export const ActiveRule = z.object({
+  ruleId: z.string(),
+  appliedBonus: z.number(),
+  affectedSpecies: z.array(z.string()),
+  messageTR: z.string(),
+});
+
+export const SpotScoreSummarySchema = z.object({
+  spotId: z.string(),
+  spotName: z.string(),
+  regionId: RegionId,
+  overallScore: z.number(),
+  noGo: z.object({
+    isNoGo: z.boolean(),
+    reasonsTR: z.array(z.string()),
+  }),
+  weather: z.record(z.string(), z.unknown()).optional(),
+  topSpecies: z.array(z.object({
+    speciesId: SpeciesId,
+    speciesNameTR: z.string(),
+    score0to100: z.number(),
+    mode: SpeciesMode,
+  })),
+});
+
+export const SpotDetailScoreSchema = z.object({
+  spotId: z.string(),
+  date: z.string(),
+  meta: z.object({
+    contractVersion: z.string(),
+    generatedAt: z.string(),
+    timezone: z.string(),
+    traceLevelRequested: z.string().optional(),
+    traceLevelApplied: z.string().optional(),
+  }),
+  overallScore: z.number(),
+  noGo: z.object({
+    isNoGo: z.boolean(),
+    reasonsTR: z.array(z.string()),
+  }),
+  weather: z.record(z.string(), z.unknown()),
+  solunar: Solunar,
+  speciesScores: z.array(SpeciesScore),
+  activeRules: z.array(ActiveRule),
+  trace: z.record(z.string(), z.unknown()).optional(),
+});
+
 // === SPOT SCHEMA ===
 export const WindExposure = z.object({
   onshoreDirsDeg: z.array(z.number()),
@@ -213,4 +260,40 @@ export const ReportRequest = z.object({
   bait: BaitId.nullable(),
   notes: z.string().max(500).nullable().optional(),
   photoUrl: z.string().nullable().optional(),
+});
+
+export const CatchReportSchema = z.object({
+  id: z.string().optional(),
+  userId: z.string().optional(),
+  identityType: z.string().optional(),
+  displayName: z.string().nullable().optional(),
+  spotId: z.string(),
+  spotNameTR: z.string().optional(),
+  species: SpeciesId,
+  quantity: z.number(),
+  avgSize: z.string(),
+  technique: TechniqueId,
+  bait: z.string().nullable().optional(),
+  notes: z.string().nullable().optional(),
+  photoUrl: z.string().nullable().optional(),
+  timestamp: z.string(),
+  createdAt: z.string().optional(),
+  verified: z.boolean().optional(),
+});
+
+export const SubmitReportResponseSchema = z.object({
+  id: z.string(),
+  spotId: z.string(),
+  species: SpeciesId,
+  identityType: z.string().optional(),
+  timestamp: z.string(),
+  message: z.string(),
+});
+
+export const UserReportsResponseSchema = z.object({
+  userId: z.string(),
+  identityType: z.string().optional(),
+  displayName: z.string().optional(),
+  reports: z.array(CatchReportSchema),
+  totalCount: z.number(),
 });

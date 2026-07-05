@@ -3,13 +3,17 @@
  * API URL, region colors, species/technique Turkish names.
  */
 
-export const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
+/**
+ * Local fallback intentionally uses 127.0.0.1 instead of localhost because
+ * Safari may resolve localhost via IPv6 (::1) while the local API listens on IPv4.
+ */
+export const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000/api/v1";
 
 /** Region pin renkleri */
 export const REGION_COLORS: Record<string, string> = {
-  avrupa: "#3b82f6",
-  anadolu: "#ef4444",
-  city_belt: "#f97316",
+  avrupa: "#60a5fa",
+  anadolu: "#22c55e",
+  city_belt: "#f59e0b",
 };
 
 /** Region Türkçe adları */
@@ -45,23 +49,25 @@ export const TECHNIQUE_NAMES_TR: Record<string, string> = {
 
 /** Skor renkleri — vibrant */
 export function getScoreColor(score: number): string {
-  if (score >= 70) return "#22c55e";
-  if (score >= 40) return "#f97316";
+  if (score >= 80) return "#60a5fa";
+  if (score >= 60) return "#22c55e";
+  if (score >= 40) return "#f59e0b";
   return "#ef4444";
 }
 
 /** Skor gradient background */
 export function getScoreBg(score: number): string {
-  if (score >= 70) return "linear-gradient(135deg, #22c55e, #06b6d4)";
-  if (score >= 40) return "linear-gradient(135deg, #f97316, #f59e0b)";
-  return "linear-gradient(135deg, #ef4444, #f97316)";
+  if (score >= 80) return "linear-gradient(135deg, #0ea5e9, #2563eb)";
+  if (score >= 60) return "linear-gradient(135deg, #16a34a, #22c55e)";
+  if (score >= 40) return "linear-gradient(135deg, #d97706, #f59e0b)";
+  return "linear-gradient(135deg, #dc2626, #ef4444)";
 }
 
 /** Mode badge bilgisi */
 export const MODE_CONFIG: Record<string, { label: string; color: string; bg: string }> = {
-  chasing: { label: "Aktif", color: "#22c55e", bg: "rgba(34, 197, 94, 0.15)" },
-  selective: { label: "Seçici", color: "#f97316", bg: "rgba(249, 115, 22, 0.15)" },
-  holding: { label: "Pasif", color: "#ef4444", bg: "rgba(239, 68, 68, 0.15)" },
+  chasing: { label: "Aktif", color: "#4ade80", bg: "rgba(34, 197, 94, 0.16)" },
+  selective: { label: "Seçici", color: "#fbbf24", bg: "rgba(245, 158, 11, 0.16)" },
+  holding: { label: "Pasif", color: "#f87171", bg: "rgba(239, 68, 68, 0.14)" },
 };
 
 /** SeasonStatus UI config — v1.3.2 */

@@ -9,66 +9,67 @@ interface BestWindowsProps {
 
 function ClockIcon({ className }: { className?: string }) {
   return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="12" cy="12" r="10" />
-      <polyline points="12 6 12 12 16 14" />
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="9" />
+      <polyline points="12 7 12 12 15.5 14" />
     </svg>
   );
 }
 
 export default function BestWindows({ windows }: BestWindowsProps) {
-  if (!windows.length) return null;
+  if (!windows.length) {
+    return null;
+  }
 
   return (
-    <div className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1">
-      {windows.map((w, i) => {
-        const bg = getScoreBg(w.score0to100);
-        const color = getScoreColor(w.score0to100);
+    <div className="grid gap-3 lg:grid-cols-2">
+      {windows.map((windowItem, index) => {
+        const bg = getScoreBg(windowItem.score0to100);
+        const color = getScoreColor(windowItem.score0to100);
+
         return (
-          <div
-            key={i}
-            className="card-interactive flex-shrink-0 min-w-[240px] p-5"
-          >
-            {/* Time + Score */}
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <ClockIcon className="w-4 h-4 text-slate-400" />
-                <span className="font-extrabold text-white text-lg tracking-tight">
-                  {w.startLocal} - {w.endLocal}
-                </span>
+          <article key={`${windowItem.startLocal}_${windowItem.endLocal}_${index}`} className="card-interactive p-5">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="eyebrow">Pencere {index + 1}</p>
+                <div className="mt-3 flex items-center gap-2">
+                  <ClockIcon className="h-4 w-4 text-[var(--text-muted)]" />
+                  <span className="text-xl font-bold tracking-[-0.04em] text-[var(--text-primary)]">
+                    {windowItem.startLocal} - {windowItem.endLocal}
+                  </span>
+                </div>
               </div>
+
               <span
-                className="score-pill text-white text-sm font-bold"
-                style={{
-                  background: bg,
-                  boxShadow: `0 0 12px ${color}40`,
-                }}
+                className="score-pill border border-white/10 text-[var(--text-primary)]"
+                style={{ background: bg, boxShadow: `0 12px 30px ${color}18` }}
               >
-                {w.score0to100}
+                {windowItem.score0to100}
               </span>
             </div>
 
-            {/* Reasons */}
-            <div className="space-y-1">
-              {w.reasonsTR.map((r, j) => (
-                <div key={j} className="text-xs text-slate-400">
-                  {r}
+            <div className="mt-4 h-px bg-white/8" />
+
+            <div className="mt-4 space-y-2">
+              {windowItem.reasonsTR.slice(0, 2).map((reason) => (
+                <div key={reason} className="flex items-start gap-2 text-sm leading-6 text-[var(--text-secondary)]">
+                  <span className="mt-2 h-1.5 w-1.5 rounded-full bg-[var(--sand-primary)]" />
+                  <span>{reason}</span>
                 </div>
               ))}
             </div>
 
-            {/* Score bar */}
-            <div className="mt-4 h-2 rounded-full" style={{ background: "rgba(255,255,255,0.06)" }}>
+            <div className="mt-5 h-2 rounded-full bg-white/[0.05]">
               <div
                 className="h-full rounded-full transition-all duration-700"
                 style={{
-                  width: `${w.score0to100}%`,
+                  width: `${windowItem.score0to100}%`,
                   background: bg,
-                  boxShadow: `0 0 8px ${color}30`,
+                  boxShadow: `0 0 10px ${color}26`,
                 }}
               />
             </div>
-          </div>
+          </article>
         );
       })}
     </div>

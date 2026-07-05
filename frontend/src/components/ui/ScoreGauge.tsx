@@ -21,8 +21,8 @@ export default function ScoreGauge({ score, size = "md", noGo = false }: ScoreGa
       <div
         className={`${cfg.wh} rounded-full flex items-center justify-center`}
         style={{
-          background: "var(--glass-bg-strong)",
-          border: "1px solid var(--border-subtle)",
+          background: "rgba(255,255,255,0.04)",
+          border: "1px solid rgba(255,255,255,0.08)",
         }}
       >
         <span className="text-[var(--text-dim)]">&#x26D4;</span>
@@ -43,7 +43,7 @@ export default function ScoreGauge({ score, size = "md", noGo = false }: ScoreGa
           cy={cfg.ring / 2}
           r={cfg.r}
           fill="none"
-          stroke="rgba(255,255,255,0.08)"
+          stroke="rgba(255,255,255,0.09)"
           strokeWidth={cfg.stroke}
         />
         {/* Progress */}
@@ -58,7 +58,7 @@ export default function ScoreGauge({ score, size = "md", noGo = false }: ScoreGa
           strokeDasharray={circumference}
           strokeDashoffset={circumference - progress}
           style={{
-            filter: `drop-shadow(0 0 8px ${color}80)`,
+            filter: `drop-shadow(0 0 6px ${color}45)`,
             transition: "stroke-dashoffset 1s cubic-bezier(0.16, 1, 0.3, 1)",
           }}
         />
@@ -67,7 +67,7 @@ export default function ScoreGauge({ score, size = "md", noGo = false }: ScoreGa
         className={`${cfg.text} font-bold`}
         style={{
           color,
-          textShadow: score >= 70 ? `0 0 12px ${color}60` : "none",
+          textShadow: "none",
         }}
       >
         {score}

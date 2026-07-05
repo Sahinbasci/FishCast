@@ -16,15 +16,17 @@ from typing import AsyncGenerator
 
 import yaml
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 
 from app.models.spot import SpotOut
 from app.models.species_model import SpeciesOut
 from app.models.technique import TechniqueOut
-from app.routers import decision, health, internal, reports, scores, species, spots, techniques
+from app.routers import decision, health, internal, reports, scores, solunar, species, spots, techniques
 from app.services.firebase import initialize_firebase
 from app.models.enums import SpeciesId
+from app.services.report_store import close_report_store, initialize_report_store
 from app.services.rules import load_and_validate_rules
 
 logger = logging.getLogger(__name__)
@@ -131,11 +133,16 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     except Exception as e:
         logger.warning("Firebase init atlandı: %s", e)
 
+    reset_local_reports = os.getenv("PYTEST_CURRENT_TEST") is not None
+    local_reports_path = initialize_report_store(reset=reset_local_reports)
+    app.state.local_reports_path = local_reports_path
+
     logger.info("FishCast API hazır.")
 
     yield
 
     # --- Shutdown ---
+    close_report_store()
     logger.info("FishCast API kapatılıyor...")
 
 
@@ -145,6 +152,8 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan,
 )
+
+app.add_middleware(GZipMiddleware, minimum_size=512)
 
 # CORS middleware — origins from env or defaults
 _default_origins = [
@@ -165,8 +174,46 @@ app.add_middleware(
     allow_origins=cors_origins,
     allow_credentials=False,
     allow_methods=["GET", "POST", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type"],
+    allow_headers=["Authorization", "Content-Type", "X-Guest-Id", "X-Guest-Name"],
 )
+
+_CACHE_CONTROL_SHORT = "public, max-age=60, stale-while-revalidate=180"
+_CACHE_CONTROL_LONG = "public, max-age=3600, stale-while-revalidate=86400"
+_CACHE_CONTROL_NO_STORE = "no-store"
+
+
+def _cache_control_for_path(path: str) -> str:
+    """Resolve Cache-Control header for public API paths."""
+    if path in {"/", "/api/v1/health", "/api/v1/_meta"}:
+        return _CACHE_CONTROL_NO_STORE
+
+    if path.startswith("/api/v1/internal/") or path.startswith("/api/v1/reports"):
+        return _CACHE_CONTROL_NO_STORE
+
+    if path.startswith("/api/v1/decision/") or path.startswith("/api/v1/scores/"):
+        return _CACHE_CONTROL_SHORT
+
+    if (
+        path.startswith("/api/v1/spots")
+        or path.startswith("/api/v1/species")
+        or path.startswith("/api/v1/techniques")
+    ):
+        return _CACHE_CONTROL_LONG
+
+    return _CACHE_CONTROL_NO_STORE
+
+
+@app.middleware("http")
+async def add_cache_headers(request: Request, call_next):
+    """Apply conservative cache headers per endpoint type."""
+    response = await call_next(request)
+
+    if request.method != "GET" or response.status_code >= 400:
+        response.headers.setdefault("Cache-Control", _CACHE_CONTROL_NO_STORE)
+        return response
+
+    response.headers.setdefault("Cache-Control", _cache_control_for_path(request.url.path))
+    return response
 
 # Router mount'lar — tümü /api/v1 prefix ile
 API_PREFIX = "/api/v1"
@@ -174,6 +221,7 @@ app.include_router(health.router, prefix=API_PREFIX, tags=["Health"])
 app.include_router(spots.router, prefix=API_PREFIX, tags=["Spots"])
 app.include_router(species.router, prefix=API_PREFIX, tags=["Species"])
 app.include_router(techniques.router, prefix=API_PREFIX, tags=["Techniques"])
+app.include_router(solunar.router, prefix=API_PREFIX, tags=["Solunar"])
 app.include_router(scores.router, prefix=API_PREFIX, tags=["Scores"])
 app.include_router(decision.router, prefix=API_PREFIX, tags=["Decision"])
 app.include_router(reports.router, prefix=API_PREFIX, tags=["Reports"])

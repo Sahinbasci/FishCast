@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { SpotType, SpotDetailScore } from "@/lib/types";
-import { API_URL, REGION_NAMES_TR } from "@/lib/constants";
 import Badge from "@/components/ui/Badge";
+import InlineError from "@/components/ui/InlineError";
 import ScoreGauge from "@/components/ui/ScoreGauge";
+import { getErrorMessage, getSpotScore } from "@/lib/api";
+import { REGION_NAMES_TR } from "@/lib/constants";
+import type { SpotDetailScore, SpotType } from "@/lib/types";
 import SpeciesScoreRow from "./SpeciesScore";
 
 interface SpotDetailProps {
@@ -30,183 +32,250 @@ const FEATURE_TR: Record<string, string> = {
   sakin: "Sakin",
   derin: "Derin",
   sığ: "Sığ",
-  gece_uygun: "Gece Uygun",
+  gece_uygun: "Gece uygun",
   aydınlatmalı: "Aydınlatmalı",
-  aile_uygun: "Aile Uygun",
+  aile_uygun: "Aile dostu",
   korunaklı: "Korunaklı",
   kalabalık: "Kalabalık",
   ikonik: "İkonik",
   tarihi: "Tarihi",
-  rüzgara_açık: "Rüzgara Açık",
-  doğal: "Doğal",
+  rüzgara_açık: "Rüzgâra açık",
+  doğal: "Doğal hat",
 };
-
-/* ── Inline Weather Icons ── */
-function WindIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-      <path d="M9.59 4.59A2 2 0 1 1 11 8H2" />
-      <path d="M12.59 19.41A2 2 0 1 0 14 16H2" />
-      <path d="M17.74 7.74A2.5 2.5 0 1 1 19.5 12H2" />
-    </svg>
-  );
-}
-function BarometerIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="12" cy="12" r="10" />
-      <path d="M12 6v6l4 2" />
-    </svg>
-  );
-}
-function WaveIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1" />
-      <path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1" />
-      <path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1" />
-    </svg>
-  );
-}
-function ThermometerIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z" />
-    </svg>
-  );
-}
 
 export default function SpotDetail({ spot }: SpotDetailProps) {
   const [score, setScore] = useState<SpotDetailScore | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch(`${API_URL}/scores/spot/${spot.id}`)
-      .then((r) => r.json())
-      .then((d) => setScore(d))
-      .catch(() => setScore(null))
-      .finally(() => setLoading(false));
+    let cancelled = false;
+
+    async function loadScore() {
+      setLoading(true);
+      setError(null);
+      try {
+        const data = await getSpotScore(spot.id);
+        if (!cancelled) {
+          setScore(data);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setScore(null);
+          setError(getErrorMessage(err, "Mera skoru alınamadı."));
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void loadScore();
+
+    return () => {
+      cancelled = true;
+    };
   }, [spot.id]);
 
-  const weather = score?.weather as Record<string, number> | undefined;
+  const weather = score?.weather as Record<string, unknown> | undefined;
+  const leadSpecies = score?.speciesScores[0];
+  const windDirection = typeof weather?.windDirectionTR === "string" ? weather.windDirectionTR : null;
 
   return (
-    <div className="space-y-5">
-      {/* Header */}
-      <div className="card p-6">
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex-1">
-            <h1 className="text-2xl font-bold text-white">{spot.name}</h1>
+    <div className="space-y-6">
+      <section className="card p-6 lg:p-8">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_200px]">
+          <div>
+            <p className="eyebrow">Mera profili</p>
+            <h1 className="mt-4 text-4xl font-extrabold tracking-[-0.05em] text-[var(--text-primary)]">
+              {spot.name}
+            </h1>
             {spot.description && (
-              <p className="text-sm text-slate-400 mt-1">{spot.description}</p>
+              <p className="mt-4 max-w-3xl text-base leading-8 text-[var(--text-secondary)]">
+                {spot.description}
+              </p>
+            )}
+
+            <div className="mt-5 flex flex-wrap gap-2">
+              <Badge label={REGION_NAMES_TR[spot.regionId] || spot.regionId} color="#7ca4c6" />
+              <Badge label={spot.shore === "european" ? "Avrupa Yakası" : "Anadolu Yakası"} color="#68b8b0" />
+              <Badge label={`Kalabalık: ${CROWD_TR[spot.urbanCrowdRisk] || spot.urbanCrowdRisk}`} color="#d2b07a" />
+              <Badge label={`Derinlik: ${DEPTH_TR[spot.depth] || spot.depth}`} color="#6fb37f" />
+            </div>
+
+            <div className="mt-5 flex flex-wrap gap-2">
+              {spot.features.map((feature) => (
+                <span
+                  key={feature}
+                  className="rounded-full border border-white/10 px-3 py-1 text-xs font-semibold text-[var(--text-secondary)]"
+                >
+                  {FEATURE_TR[feature] || feature}
+                </span>
+              ))}
+            </div>
+
+            <div className="mt-6 grid gap-3 sm:grid-cols-3">
+              <div className="surface-note p-4">
+                <p className="eyebrow">Koordinat</p>
+                <p className="mt-3 text-sm font-semibold text-[var(--text-primary)]">
+                  {spot.accuracy === "verified" ? "Doğrulanmış" : "Kıyı referansı"}
+                </p>
+              </div>
+              <div className="surface-note p-4">
+                <p className="eyebrow">Koridor</p>
+                <p className="mt-3 text-sm font-semibold text-[var(--text-primary)]">
+                  {spot.pelagicCorridor ? "Pelajik geçiş" : "Sabit kıyı oyunu"}
+                </p>
+              </div>
+              <div className="surface-note p-4">
+                <p className="eyebrow">Öne çıkan tür</p>
+                <p className="mt-3 text-sm font-semibold text-[var(--text-primary)]">
+                  {leadSpecies?.speciesNameTR || "Skor bekleniyor"}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-col items-center justify-center rounded-[var(--radius-xl)] border border-white/10 bg-[rgba(9,18,28,0.82)] p-5">
+            {score ? (
+              <>
+                <ScoreGauge score={score.overallScore} size="xl" noGo={score.noGo.isNoGo} />
+                <p className="mt-4 text-center text-sm text-[var(--text-secondary)]">
+                  {score.noGo.isNoGo ? "Bugün temkinli yaklaş" : "Toplam saha skoru"}
+                </p>
+              </>
+            ) : (
+              <div className="text-center text-sm text-[var(--text-muted)]">
+                {loading ? "Skor hazırlanıyor..." : "Skor bilgisi yok"}
+              </div>
             )}
           </div>
-          {score && (
-            <ScoreGauge score={score.overallScore} size="lg" noGo={score.noGo.isNoGo} />
-          )}
         </div>
-        <div className="flex flex-wrap gap-2 mt-4">
-          <Badge label={REGION_NAMES_TR[spot.regionId] || spot.regionId} color="#3b82f6" />
-          {spot.regionId === "city_belt" && (
-            <Badge
-              label={spot.shore === "european" ? "Avrupa Yakası" : "Anadolu Yakası"}
-              color="#8b5cf6"
-            />
-          )}
-          {spot.pelagicCorridor && <Badge label="Pelajik Koridor" color="#a78bfa" />}
-          <Badge
-            label={`Kalabalık: ${CROWD_TR[spot.urbanCrowdRisk] || spot.urbanCrowdRisk}`}
-            color="#f97316"
-          />
-          <Badge
-            label={`Derinlik: ${DEPTH_TR[spot.depth] || spot.depth}`}
-            color="#06b6d4"
-          />
-        </div>
-        <div className="flex flex-wrap gap-1.5 mt-3">
-          {spot.features.map((f) => (
-            <span
-              key={f}
-              className="text-xs text-slate-400 px-2.5 py-1 rounded-full backdrop-blur-sm"
-              style={{
-                background: "var(--glass-bg-strong)",
-                border: "1px solid var(--border-subtle)",
-              }}
-            >
-              {FEATURE_TR[f] || f}
-            </span>
-          ))}
-        </div>
-      </div>
+      </section>
 
-      {/* Weather — 4 separate cards */}
       {weather && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="metric-cell flex flex-col items-center">
-            <WindIcon className="w-5 h-5 text-sky-400 mb-1.5" />
-            <div className="text-sky-400 font-bold text-xl">
-              {weather.windSpeedKmh?.toFixed(0)}
+        <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          {[
+            {
+              label: "Rüzgâr",
+              value: `${Number(weather.windSpeedKmh || 0).toFixed(0)} km/sa`,
+              note: windDirection || "yön verisi yok",
+            },
+            {
+              label: "Basınç",
+              value: `${Number(weather.pressureHpa || 0).toFixed(0)} hPa`,
+              note: "anlık basınç",
+            },
+            {
+              label: "Su sıcaklığı",
+              value: `${Number(weather.seaTempC || 0).toFixed(1)}°C`,
+              note: "anlık su",
+            },
+            {
+              label: "Hava sıcaklığı",
+              value: `${Number(weather.airTempC || 0).toFixed(0)}°C`,
+              note: "kıyı havası",
+            },
+          ].map((item) => (
+            <div key={item.label} className="metric-cell">
+              <p className="eyebrow">{item.label}</p>
+              <p className="mt-3 text-2xl font-bold tracking-[-0.04em] text-[var(--text-primary)]">{item.value}</p>
+              <p className="mt-2 text-sm text-[var(--text-secondary)]">{item.note}</p>
             </div>
-            <div className="text-slate-500 text-xs mt-0.5">km/h Rüzgar</div>
-          </div>
-          <div className="metric-cell flex flex-col items-center">
-            <BarometerIcon className="w-5 h-5 text-orange-400 mb-1.5" />
-            <div className="text-orange-400 font-bold text-xl">
-              {weather.pressureHpa?.toFixed(0)}
-            </div>
-            <div className="text-slate-500 text-xs mt-0.5">hPa Basınç</div>
-          </div>
-          <div className="metric-cell flex flex-col items-center">
-            <WaveIcon className="w-5 h-5 text-cyan-400 mb-1.5" />
-            <div className="text-cyan-400 font-bold text-xl">
-              {weather.seaTempC?.toFixed(1)}&deg;
-            </div>
-            <div className="text-slate-500 text-xs mt-0.5">Su Sıcaklığı</div>
-          </div>
-          <div className="metric-cell flex flex-col items-center">
-            <ThermometerIcon className="w-5 h-5 text-green-400 mb-1.5" />
-            <div className="text-green-400 font-bold text-xl">
-              {weather.airTempC?.toFixed(0)}&deg;
-            </div>
-            <div className="text-slate-500 text-xs mt-0.5">Hava Sıcaklığı</div>
-          </div>
-        </div>
+          ))}
+        </section>
       )}
 
-      {/* Species Scores — Grid */}
       {loading ? (
         <div className="card p-8 text-center">
-          <div className="w-6 h-6 mx-auto mb-2 border-2 border-blue-500/40 border-t-blue-500 rounded-full animate-spin" />
-          <p className="text-slate-500 text-sm">Skorlar hesaplanıyor...</p>
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04]">
+            <div className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+          </div>
+          <p className="text-sm text-[var(--text-muted)]">Tür skorları hesaplanıyor...</p>
         </div>
       ) : score?.speciesScores ? (
-        <div>
-          <h2 className="section-label mb-4">Tür Skorları</h2>
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-            {score.speciesScores.map((sp) => (
-              <SpeciesScoreRow key={sp.speciesId} species={sp} />
+        <section className="space-y-4">
+          <div>
+            <p className="eyebrow">Tür kırılımı</p>
+            <h2 className="mt-3 text-2xl font-bold tracking-[-0.04em] text-[var(--text-primary)]">Bugün hangi balık önde?</h2>
+          </div>
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {score.speciesScores.map((species) => (
+              <SpeciesScoreRow key={species.speciesId} species={species} />
             ))}
           </div>
-        </div>
+        </section>
+      ) : error ? (
+        <InlineError title="Mera skoru hazır değil" message={error} />
       ) : (
-        <div className="card p-8 text-center text-slate-500">
-          Skor verisi bulunamadı
+        <div className="card p-8 text-center text-[var(--text-muted)]">
+          Skor verisi bulunamadı.
         </div>
       )}
 
-      {/* Active Rules */}
-      {score?.activeRules && score.activeRules.length > 0 && (
-        <div className="card p-5">
-          <h2 className="section-label mb-3">Aktif Kurallar</h2>
-          <div className="space-y-2">
-            {score.activeRules.map((rule) => (
-              <div key={rule.ruleId} className="text-sm text-slate-400 flex gap-2 items-start">
-                <span className="text-blue-400 flex-shrink-0 mt-0.5">&#x25B8;</span>
-                <span>{rule.messageTR}</span>
+      {score && (
+        <section className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="card p-5">
+            <p className="eyebrow">Neden bu skor?</p>
+            <h2 className="mt-3 text-2xl font-bold tracking-[-0.04em] text-[var(--text-primary)]">Skoru etkileyen sinyaller</h2>
+
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <div className="surface-note p-4 text-sm leading-6 text-[var(--text-secondary)]">
+                <p className="eyebrow">Rüzgâr</p>
+                <p className="mt-3">
+                  {weather
+                    ? `${Number(weather.windSpeedKmh || 0).toFixed(0)} km/sa ve ${windDirection || "yön"} akışı bu meranın maruziyetini belirliyor.`
+                    : "Rüzgâr verisi bekleniyor."}
+                </p>
               </div>
-            ))}
+              <div className="surface-note p-4 text-sm leading-6 text-[var(--text-secondary)]">
+                <p className="eyebrow">Basınç ve su</p>
+                <p className="mt-3">
+                  {weather
+                    ? `${Number(weather.pressureHpa || 0).toFixed(0)} hPa basınç ve ${Number(weather.seaTempC || 0).toFixed(1)}°C su sıcaklığı tür davranışını yönlendiriyor.`
+                    : "Basınç ve su verisi bekleniyor."}
+                </p>
+              </div>
+            </div>
+
+            {score.activeRules.length > 0 && (
+              <div className="mt-5 space-y-3">
+                {score.activeRules.map((rule) => (
+                  <div key={rule.ruleId} className="surface-note flex gap-3 p-4">
+                    <span className="mt-1 text-[var(--sand-primary)]">•</span>
+                    <div>
+                      <p className="text-sm font-semibold text-[var(--text-primary)]">{rule.messageTR}</p>
+                      <p className="mt-1 text-xs text-[var(--text-muted)]">
+                        Kural etkisi: {rule.appliedBonus > 0 ? `+${rule.appliedBonus}` : rule.appliedBonus}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
-        </div>
+
+          <aside className="card p-5">
+            <p className="eyebrow">Saha özeti</p>
+            <div className="mt-4 space-y-3 text-sm text-[var(--text-secondary)]">
+              <div className="surface-note p-4">
+                <p className="text-sm font-semibold text-[var(--text-primary)]">Kıyı yönü</p>
+                <p className="mt-2">{spot.shore === "european" ? "Avrupa hattı" : "Anadolu hattı"}</p>
+              </div>
+              <div className="surface-note p-4">
+                <p className="text-sm font-semibold text-[var(--text-primary)]">Rota tipi</p>
+                <p className="mt-2">{spot.pelagicCorridor ? "Geçiş ve pelajik takip" : "Daha sabit ve kıyı odaklı"}</p>
+              </div>
+              <div className="surface-note p-4">
+                <p className="text-sm font-semibold text-[var(--text-primary)]">Koordinatlar</p>
+                <p className="mt-2">
+                  {spot.lat.toFixed(5)}, {spot.lng.toFixed(5)}
+                </p>
+              </div>
+            </div>
+          </aside>
+        </section>
       )}
     </div>
   );

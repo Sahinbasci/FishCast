@@ -1,14 +1,14 @@
 """FishCast reports endpoints.
 
-POST /reports — av raporu ekle (Firebase Auth gerekli).
-GET /reports/user — kullanici raporlari (auth).
-GET /reports/spot/{spotId} — public: aggregate-only (24h), auth: own reports.
+POST /reports — av raporu ekle (Firebase auth veya misafir kimliği).
+GET /reports/user — kullanıcının ya da misafirin raporları.
+GET /reports/spot/{spotId} — public: aggregate-only (24h), auth/guest: own reports.
 """
 
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from typing import Any, Optional
 
 from fastapi import APIRouter, Header, HTTPException, Request
@@ -16,10 +16,31 @@ from pydantic import BaseModel, Field
 
 from app.models.enums import SpeciesId, TechniqueId
 from app.services.firebase import get_auth_user, get_firestore_db
+from app.services.report_store import (
+    aggregate_spot_reports,
+    build_identity,
+    list_reports_for_identity,
+    save_report,
+)
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
+
+
+def _attach_spot_labels(
+    reports: list[dict[str, Any]],
+    spots: list[Any],
+) -> list[dict[str, Any]]:
+    """Enrich raw reports with human-readable spot names for the UI."""
+    spot_name_map = {spot.id: spot.name for spot in spots}
+    return [
+        {
+            **report,
+            "spotNameTR": spot_name_map.get(report.get("spotId", ""), report.get("spotId")),
+        }
+        for report in reports
+    ]
 
 
 class ReportCreate(BaseModel):
@@ -39,13 +60,15 @@ class ReportCreate(BaseModel):
 @router.post(
     "/reports",
     summary="Av raporu ekle",
-    description="Yeni av raporu gönderir. Firebase Auth token gerekli. Fotoğraf: photoUrl (Firebase Storage).",
+    description="Yeni av raporu gönderir. Firebase auth ya da misafir kimliği kabul edilir.",
     status_code=201,
 )
 async def create_report(
     report: ReportCreate,
     request: Request,
     authorization: Optional[str] = Header(None),
+    x_guest_id: Optional[str] = Header(None, alias="X-Guest-Id"),
+    x_guest_name: Optional[str] = Header(None, alias="X-Guest-Name"),
 ) -> dict[str, Any]:
     """Yeni av raporu oluşturur.
 
@@ -61,10 +84,11 @@ async def create_report(
     """
     # Auth check
     user = await get_auth_user(authorization)
-    if user is None:
+    identity = build_identity(user, x_guest_id, x_guest_name)
+    if identity is None:
         raise HTTPException(
             status_code=401,
-            detail="Rapor göndermek için giriş yapmalısınız",
+            detail="Rapor göndermek için giriş yapın ya da misafir modunu açın",
         )
 
     # Spot validation
@@ -78,7 +102,9 @@ async def create_report(
     # Build report document
     # timestamp: native datetime — Firestore stores as Timestamp type
     report_doc = {
-        "userId": user["uid"],
+        "userId": identity["id"],
+        "identityType": identity["type"],
+        "displayName": identity["displayName"],
         "spotId": report.spot_id,
         "species": report.species.value,
         "quantity": report.quantity,
@@ -93,26 +119,20 @@ async def create_report(
         "weatherSnapshot": {},  # Will be filled if weather available
     }
 
-    # Try to save to Firestore
     db = get_firestore_db()
-    report_id = None
-    if db:
-        try:
-            doc_ref = db.collection("reports").document()
-            report_id = doc_ref.id
-            report_doc["id"] = report_id
-            doc_ref.set(report_doc)
-            logger.info("Rapor kaydedildi: %s (spot: %s)", report_id, report.spot_id)
-        except Exception as e:
-            logger.error("Rapor Firestore'a yazılamadı: %s", e)
-            report_id = f"local_{now.timestamp()}"
-    else:
-        report_id = f"local_{now.timestamp()}"
+    report_id = save_report(report_doc, db=db)
+    logger.info(
+        "Rapor kaydedildi: %s (spot: %s, kimlik: %s)",
+        report_id,
+        report.spot_id,
+        identity["type"],
+    )
 
     return {
         "id": report_id,
         "spotId": report.spot_id,
         "species": report.species.value,
+        "identityType": identity["type"],
         "timestamp": now.isoformat(),
         "message": "Rapor başarıyla kaydedildi",
     }
@@ -121,43 +141,36 @@ async def create_report(
 @router.get(
     "/reports/user",
     summary="Kullanici raporlari",
-    description="Oturum acmis kullanicinin tum raporlarini doner.",
+    description="Oturum açmış kullanıcının ya da misafirin tüm raporlarını döner.",
 )
 async def get_user_reports(
+    request: Request,
     authorization: Optional[str] = Header(None),
+    x_guest_id: Optional[str] = Header(None, alias="X-Guest-Id"),
+    x_guest_name: Optional[str] = Header(None, alias="X-Guest-Name"),
 ) -> dict[str, Any]:
-    """Kullanicinin kendi av raporlarini doner."""
+    """Kullanıcının kendi av raporlarını döner."""
     user = await get_auth_user(authorization)
-    if user is None:
+    identity = build_identity(user, x_guest_id, x_guest_name)
+    if identity is None:
         raise HTTPException(
             status_code=401,
-            detail="Raporlarinizi gormek icin giris yapmaniz gerekiyor",
+            detail="Raporlarınızı görmek için giriş yapın ya da misafir modunu açın",
         )
 
     db = get_firestore_db()
-    reports: list[dict[str, Any]] = []
-
-    if db:
-        try:
-            docs = (
-                db.collection("reports")
-                .where("userId", "==", user["uid"])
-                .order_by("timestamp", direction="DESCENDING")
-                .limit(100)
-                .stream()
-            )
-            for doc in docs:
-                report = doc.to_dict()
-                # Serialize Firestore Timestamp to ISO string for API
-                ts = report.get("timestamp")
-                if hasattr(ts, "isoformat"):
-                    report["timestamp"] = ts.isoformat()
-                reports.append(report)
-        except Exception as e:
-            logger.error("Kullanici raporlari okunamadi: %s", e)
+    reports = list_reports_for_identity(
+        identity["id"],
+        identity["type"],
+        db=db,
+        limit=100,
+    )
+    reports = _attach_spot_labels(reports, request.app.state.spots)
 
     return {
-        "userId": user["uid"],
+        "userId": identity["id"],
+        "identityType": identity["type"],
+        "displayName": identity["displayName"],
         "reports": reports,
         "totalCount": len(reports),
     }
@@ -166,12 +179,14 @@ async def get_user_reports(
 @router.get(
     "/reports/spot/{spot_id}",
     summary="Mera raporlari",
-    description="Public: son 24h aggregate ozet. Auth: kullanicinin kendi raporlari.",
+    description="Public: son 24 saatlik aggregate özet. Auth/misafir: kendi raporları.",
 )
 async def get_spot_reports(
     spot_id: str,
     request: Request,
     authorization: Optional[str] = Header(None),
+    x_guest_id: Optional[str] = Header(None, alias="X-Guest-Id"),
+    x_guest_name: Optional[str] = Header(None, alias="X-Guest-Name"),
 ) -> dict[str, Any]:
     """Meranin av rapor ozetini veya kullanici raporlarini doner.
 
@@ -193,68 +208,37 @@ async def get_spot_reports(
         raise HTTPException(status_code=404, detail=f"Mera bulunamadı: {spot_id}")
 
     user = await get_auth_user(authorization)
+    identity = build_identity(user, x_guest_id, x_guest_name)
     db = get_firestore_db()
 
-    if user is None:
+    if identity is None:
         # === PUBLIC: aggregate-only (privacy-safe) ===
-        species_counts: dict[str, int] = {}
-        technique_counts: dict[str, int] = {}
-        total = 0
-
-        if db:
-            try:
-                cutoff = datetime.now(tz=timezone.utc) - timedelta(hours=24)
-                query = (
-                    db.collection("reports")
-                    .where("spotId", "==", spot_id)
-                    .where("timestamp", ">=", cutoff)
-                )
-                docs = query.stream()
-                for doc in docs:
-                    r = doc.to_dict()
-                    total += 1
-                    sp = r.get("species", "unknown")
-                    species_counts[sp] = species_counts.get(sp, 0) + r.get("quantity", 1)
-                    tc = r.get("technique", "unknown")
-                    technique_counts[tc] = technique_counts.get(tc, 0) + 1
-            except Exception as e:
-                logger.error("Spot aggregate raporlar okunamadi: %s", e)
+        summary = aggregate_spot_reports(spot_id, db=db)
 
         return {
             "spotId": spot_id,
             "spotName": spot.name,
             "period": "24h",
-            "totalReports": total,
-            "speciesCounts": species_counts,
-            "techniqueCounts": technique_counts,
+            "totalReports": summary["totalReports"],
+            "speciesCounts": summary["speciesCounts"],
+            "techniqueCounts": summary["techniqueCounts"],
         }
     else:
         # === AUTH: user's own reports for this spot ===
-        reports: list[dict[str, Any]] = []
-
-        if db:
-            try:
-                docs = (
-                    db.collection("reports")
-                    .where("spotId", "==", spot_id)
-                    .where("userId", "==", user["uid"])
-                    .order_by("timestamp", direction="DESCENDING")
-                    .limit(50)
-                    .stream()
-                )
-                for doc in docs:
-                    report = doc.to_dict()
-                    # Serialize Firestore Timestamp to ISO string for API
-                    ts = report.get("timestamp")
-                    if hasattr(ts, "isoformat"):
-                        report["timestamp"] = ts.isoformat()
-                    reports.append(report)
-            except Exception as e:
-                logger.error("Kullanici spot raporlari okunamadi: %s", e)
+        reports = list_reports_for_identity(
+            identity["id"],
+            identity["type"],
+            db=db,
+            spot_id=spot_id,
+            limit=50,
+        )
+        reports = _attach_spot_labels(reports, spots)
 
         return {
             "spotId": spot_id,
             "spotName": spot.name,
+            "identityType": identity["type"],
+            "displayName": identity["displayName"],
             "reports": reports,
             "totalCount": len(reports),
         }

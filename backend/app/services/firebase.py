@@ -14,6 +14,7 @@ logger = logging.getLogger(__name__)
 
 _firestore_client: Any = None
 _initialized = False
+_firestore_unavailable = False
 
 
 def initialize_firebase() -> None:
@@ -56,9 +57,11 @@ def get_firestore_db() -> Any:
     Returns:
         Firestore client veya None (Firebase yoksa).
     """
-    global _firestore_client
+    global _firestore_client, _firestore_unavailable
     if _firestore_client is not None:
         return _firestore_client
+    if _firestore_unavailable:
+        return None
 
     if not _initialized:
         initialize_firebase()
@@ -68,6 +71,7 @@ def get_firestore_db() -> Any:
         _firestore_client = firestore.client()
         return _firestore_client
     except Exception as e:
+        _firestore_unavailable = True
         logger.warning("Firestore client oluşturulamadı: %s", e)
         return None
 

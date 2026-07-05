@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
-import { API_URL, SPECIES_NAMES_TR, TECHNIQUE_NAMES_TR } from "@/lib/constants";
+import { useEffect, useState } from "react";
+import { getErrorMessage, submitReport, toReportPayload } from "@/lib/api";
+import { SPECIES_NAMES_TR, TECHNIQUE_NAMES_TR } from "@/lib/constants";
 import { useAuth } from "@/contexts/AuthContext";
+import type { ReportRequestType } from "@/lib/types";
 
 interface ReportFormProps {
   spotId: string;
@@ -10,64 +12,73 @@ interface ReportFormProps {
 }
 
 export default function ReportForm({ spotId, spotName }: ReportFormProps) {
-  const { user, signInWithGoogle, getIdToken, isConfigured } = useAuth();
-  const [species, setSpecies] = useState("");
-  const [technique, setTechnique] = useState("");
+  const {
+    user,
+    guestProfile,
+    signInWithGoogle,
+    getIdToken,
+    isConfigured,
+    activateGuestMode,
+    isGuest,
+  } = useAuth();
+  const [species, setSpecies] = useState<ReportRequestType["species"] | "">("");
+  const [technique, setTechnique] = useState<ReportRequestType["technique"] | "">("");
   const [quantity, setQuantity] = useState(1);
   const [avgSize, setAvgSize] = useState("");
   const [notes, setNotes] = useState("");
+  const [guestName, setGuestName] = useState(guestProfile?.name || "Misafir Balıkçı");
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (guestProfile?.name) {
+      setGuestName(guestProfile.name);
+    }
+  }, [guestProfile?.name]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
 
-    if (!user) {
-      if (isConfigured) {
-        await signInWithGoogle();
-      } else {
-        setError("Firebase Authentication henuz yapilandirilmamis.");
-      }
+    if (!species || !technique || !avgSize) {
+      setError("Tur, teknik ve ortalama boy bilgisi gerekli.");
       return;
     }
 
     setSubmitting(true);
     try {
       const token = await getIdToken();
-      if (!token) {
-        setError("Oturum suresi dolmus. Lutfen tekrar giris yapin.");
+      const activeGuest = !user
+        ? activateGuestMode(guestName || guestProfile?.name || "Misafir Balıkçı")
+        : guestProfile;
+
+      if (user && !token) {
+        setError("Oturum süresi dolmuş. Lütfen tekrar giriş yapın.");
         return;
       }
 
-      const res = await fetch(`${API_URL}/reports`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
+      await submitReport(
+        toReportPayload({
           spotId,
           species,
           technique,
           quantity,
-          avgSize: `${avgSize}cm`,
+          avgSizeCm: avgSize,
           notes: notes || null,
           photoUrl: null,
           bait: null,
         }),
-      });
-
-      if (res.status === 401) {
-        setError("Yetkilendirme hatasi. Lutfen tekrar giris yapin.");
-        return;
-      }
-      if (!res.ok) throw new Error("Gonderim hatasi");
+        {
+          token,
+          guestId: user ? undefined : activeGuest?.id,
+          guestName: user ? undefined : activeGuest?.name,
+        },
+      );
 
       setSubmitted(true);
-    } catch {
-      setError("Rapor gonderilemedi. Lutfen tekrar deneyin.");
+    } catch (err) {
+      setError(getErrorMessage(err, "Rapor gönderilemedi. Lütfen tekrar deneyin."));
     } finally {
       setSubmitting(false);
     }
@@ -77,12 +88,12 @@ export default function ReportForm({ spotId, spotName }: ReportFormProps) {
     return (
       <div className="card p-6 text-center">
         <div
-          className="w-12 h-12 mx-auto mb-3 rounded-full flex items-center justify-center"
+          className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full"
           style={{ background: "var(--gradient-success)" }}
         >
           <span className="text-xl">&#x2705;</span>
         </div>
-        <p className="text-[var(--green-primary)] font-semibold">Rapor basariyla gonderildi!</p>
+        <p className="font-semibold text-[var(--green-primary)]">Rapor başarıyla gönderildi!</p>
         <button
           onClick={() => {
             setSubmitted(false);
@@ -92,42 +103,80 @@ export default function ReportForm({ spotId, spotName }: ReportFormProps) {
             setAvgSize("");
             setNotes("");
           }}
-          className="mt-3 text-sm text-[var(--blue-light)] hover:text-[var(--blue-bright)] underline underline-offset-4 transition-colors"
+          className="mt-3 text-sm text-[var(--blue-light)] underline underline-offset-4 transition-colors hover:text-[var(--blue-bright)]"
         >
-          Yeni rapor gonder
+          Yeni rapor gönder
         </button>
       </div>
     );
   }
 
   const inputClass =
-    "w-full border border-[var(--border-subtle)] rounded-[var(--radius-md)] px-3.5 py-2.5 text-sm bg-[var(--bg-input)] text-[var(--text-primary)] placeholder-[var(--text-dim)] focus:bg-[var(--bg-card-alt)] focus:border-[var(--border-blue)] focus:ring-1 focus:ring-[var(--blue-primary)]/20 outline-none transition-all";
+    "w-full rounded-[var(--radius-md)] border border-white/10 bg-[var(--bg-input)] px-3.5 py-3 text-sm text-[var(--text-primary)] placeholder-[var(--text-dim)] outline-none transition-all focus:border-[var(--border-blue)] focus:bg-white/[0.02] focus:ring-1 focus:ring-[var(--teal-primary)]/20";
 
   return (
-    <form onSubmit={handleSubmit} className="card p-5 space-y-4">
-      <div className="flex items-center justify-between">
-        <h3 className="font-bold text-white text-lg">Av Raporu &mdash; {spotName}</h3>
-        <span className="text-xs text-[var(--text-muted)] font-medium">Topluluk verisi</span>
+    <form onSubmit={handleSubmit} className="card space-y-4 p-5 lg:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="eyebrow">Av raporu</p>
+          <h3 className="mt-3 text-2xl font-bold tracking-[-0.04em] text-[var(--text-primary)]">{spotName}</h3>
+          <p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]">
+            Saha gözlemini paylaş, topluluk sinyali güncellensin.
+          </p>
+        </div>
+        <span className="rounded-full border border-white/10 px-3 py-1 font-[var(--font-mono)] text-[11px] uppercase tracking-[0.22em] text-[var(--text-muted)]">
+          {user ? "Hesaplı mod" : isGuest ? "Misafir modu" : "Topluluk verisi"}
+        </span>
       </div>
 
       {!user && (
-        <div className="bg-[rgba(59,130,246,0.08)] border border-[rgba(59,130,246,0.2)] rounded-[var(--radius-md)] p-3.5">
-          <p className="text-[var(--blue-light)] text-sm">
-            Rapor gondermek icin giris yapmaniz gerekiyor.
+        <div className="rounded-[var(--radius-lg)] border border-white/10 bg-white/[0.03] p-4 space-y-3">
+          <p className="text-sm leading-6 text-[var(--text-secondary)]">
+            Firebase kurulmadan da rapor bırakabilirsin. Dilersen misafir olarak devam et, dilersen hesabını bağla.
           </p>
+          <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
+            <input
+              value={guestName}
+              onChange={(e) => setGuestName(e.target.value)}
+              placeholder="Görünecek adın"
+              className={inputClass}
+              maxLength={48}
+            />
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => activateGuestMode(guestName)}
+                className="rounded-[var(--radius-md)] border border-white/10 px-3 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:bg-white/5"
+              >
+                Misafir Olarak Kal
+              </button>
+              {isConfigured && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    void signInWithGoogle();
+                  }}
+                  className="rounded-[var(--radius-md)] px-3 py-2.5 text-sm font-semibold text-[var(--text-primary)]"
+                  style={{ background: "var(--gradient-ocean)" }}
+                >
+                  Google ile Bağla
+                </button>
+              )}
+            </div>
+          </div>
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-3">
-        <select value={species} onChange={(e) => setSpecies(e.target.value)} required className={inputClass}>
-          <option value="">Tur secin</option>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <select value={species} onChange={(e) => setSpecies(e.target.value as ReportRequestType["species"] | "")} required className={inputClass}>
+          <option value="">Tür seçin</option>
           {Object.entries(SPECIES_NAMES_TR).map(([id, name]) => (
             <option key={id} value={id}>{name}</option>
           ))}
         </select>
 
-        <select value={technique} onChange={(e) => setTechnique(e.target.value)} required className={inputClass}>
-          <option value="">Teknik secin</option>
+        <select value={technique} onChange={(e) => setTechnique(e.target.value as ReportRequestType["technique"] | "")} required className={inputClass}>
+          <option value="">Teknik seçin</option>
           {Object.entries(TECHNIQUE_NAMES_TR).map(([id, name]) => (
             <option key={id} value={id}>{name}</option>
           ))}
@@ -140,7 +189,7 @@ export default function ReportForm({ spotId, spotName }: ReportFormProps) {
       <textarea value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} placeholder="Notlar (opsiyonel)" className={`${inputClass} resize-none`} rows={2} />
 
       {error && (
-        <div className="bg-[rgba(239,68,68,0.08)] border border-[rgba(239,68,68,0.2)] rounded-[var(--radius-md)] p-3.5">
+        <div className="rounded-[var(--radius-md)] border border-[rgba(217,106,96,0.22)] bg-[rgba(217,106,96,0.08)] p-3.5">
           <p className="text-sm text-[var(--red-light)]">{error}</p>
         </div>
       )}
@@ -148,10 +197,10 @@ export default function ReportForm({ spotId, spotName }: ReportFormProps) {
       <button
         type="submit"
         disabled={submitting}
-        className="w-full rounded-[var(--radius-md)] py-2.5 text-sm font-bold text-white transition-all active:scale-[0.98] disabled:opacity-50"
+        className="w-full rounded-[var(--radius-md)] py-3 text-sm font-bold text-[var(--text-primary)] transition-all active:scale-[0.98] disabled:opacity-50"
         style={{ background: "var(--gradient-ocean)" }}
       >
-        {submitting ? "Gonderiliyor..." : user ? "Rapor Gonder" : "Giris Yap ve Gonder"}
+        {submitting ? "Gönderiliyor..." : user ? "Raporu Gönder" : "Misafir Olarak Gönder"}
       </button>
     </form>
   );

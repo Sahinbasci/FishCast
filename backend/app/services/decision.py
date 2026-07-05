@@ -341,6 +341,70 @@ def _compute_health_block(weather: WeatherData) -> dict[str, Any]:
     }
 
 
+def _collect_region_techniques(
+    sorted_species: list[tuple[str, dict[str, Any]]],
+    fallback_technique_ids: list[Any],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Build a coherent region technique plan without contradictions.
+
+    Region cards represent a single execution plan. We therefore prioritize the
+    top target species first, then fill remaining slots from lower-ranked
+    species, and never show the same technique in both recommended and avoid.
+    """
+    recommended: list[dict[str, Any]] = []
+    avoided: list[dict[str, Any]] = []
+    recommended_ids: set[str] = set()
+    avoided_ids: set[str] = set()
+    explicit_avoid_ids = {
+        tech["techniqueId"]
+        for _, sp_data in sorted_species
+        for tech in sp_data.get("avoidTechniques", [])
+    }
+
+    def add_recommended(tech: dict[str, Any]) -> None:
+        tid = tech["techniqueId"]
+        if tid in recommended_ids or tid in avoided_ids:
+            return
+        recommended_ids.add(tid)
+        recommended.append(tech)
+
+    def add_avoid(tech: dict[str, Any]) -> None:
+        tid = tech["techniqueId"]
+        if tid in recommended_ids or tid in avoided_ids:
+            return
+        avoided_ids.add(tid)
+        avoided.append(tech)
+
+    for _, sp_data in sorted_species[:1]:
+        for tech in sp_data.get("recommendedTechniques", []):
+            add_recommended(tech)
+
+    for _, sp_data in sorted_species[1:]:
+        if len(recommended) >= 3:
+            break
+        for tech in sp_data.get("recommendedTechniques", []):
+            add_recommended(tech)
+            if len(recommended) >= 3:
+                break
+
+    if not recommended:
+        for tech_id in fallback_technique_ids[:3]:
+            tid = tech_id.value if hasattr(tech_id, "value") else tech_id
+            if tid in explicit_avoid_ids:
+                continue
+            add_recommended({
+                "techniqueId": tid,
+                "techniqueNameTR": TECHNIQUE_NAME_TR.get(tid, tid),
+                "setupHintTR": None,
+            })
+
+    for _, sp_data in sorted_species:
+        for tech in sp_data.get("avoidTechniques", []):
+            add_avoid(tech)
+
+    return recommended[:3], avoided
+
+
 def generate_decision(
     spots: list[SpotOut],
     weather: WeatherData,
@@ -448,39 +512,21 @@ def generate_decision(
                 "bestWindowIndex": best_window_idx,
             })
 
-        recommended_techniques: list[dict[str, Any]] = []
-        seen_techniques: set[str] = set()
-        for _, sp_data in sorted_species:
-            for tech in sp_data.get("recommendedTechniques", []):
-                tid = tech["techniqueId"]
-                if tid not in seen_techniques:
-                    seen_techniques.add(tid)
-                    recommended_techniques.append(tech)
-
-        if not recommended_techniques:
-            for tech_id in (best_spot.technique_bias or best_spot.primary_techniques)[:3]:
-                tid = tech_id.value if hasattr(tech_id, 'value') else tech_id
-                if tid not in seen_techniques:
-                    seen_techniques.add(tid)
-                    recommended_techniques.append({
-                        "techniqueId": tid,
-                        "techniqueNameTR": TECHNIQUE_NAME_TR.get(tid, tid),
-                        "setupHintTR": None,
-                    })
-
-        avoid_techniques: list[dict[str, Any]] = []
-        seen_avoid: set[str] = set()
-        for _, sp_data in sorted_species:
-            for tech in sp_data.get("avoidTechniques", []):
-                tid = tech["techniqueId"]
-                if tid not in seen_avoid:
-                    seen_avoid.add(tid)
-                    avoid_techniques.append(tech)
+        recommended_techniques, avoid_techniques = _collect_region_techniques(
+            sorted_species,
+            best_spot.technique_bias or best_spot.primary_techniques,
+        )
 
         why_tr: list[str] = []
-        for rule_info in result["activeRules"][:2]:
+        target_species_ids = {sp_id for sp_id, _ in sorted_species}
+        for rule_info in result["activeRules"]:
+            affected_species = set(rule_info.get("affectedSpecies", []))
+            if affected_species and not affected_species.intersection(target_species_ids):
+                continue
             if rule_info["messageTR"] and rule_info["messageTR"] not in why_tr:
                 why_tr.append(rule_info["messageTR"])
+            if len(why_tr) == 2:
+                break
         if best_spot.pelagic_corridor:
             why_tr.append("Pelajik koridorda — göçmen türler geçişte")
         if weather.wind_speed_kmh <= 15:
@@ -499,7 +545,7 @@ def generate_decision(
                 "spotWindBandKmhMax": round(weather.wind_speed_kmh + 10),
                 "whyTR": why_tr,
                 "targets": targets,
-                "recommendedTechniques": recommended_techniques[:3],
+                "recommendedTechniques": recommended_techniques,
                 "avoidTechniques": avoid_techniques,
                 "reportSignals24h": spot_signals,
             },
