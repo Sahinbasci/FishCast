@@ -106,3 +106,94 @@ shelteredExceptions:
   allowedTechniques: ["lrf"]  # only these during sheltered exception
   warningLevel: "severe"      # always severe
   # Spots define their own shelteredFrom in spots.json
+
+# --- Overall (mera) skoru ---
+# Bir meraya en iyi türleri için gidilir: meranın genel skoru, sezonu açık türlerden
+# o gün en yüksek skorlu ilk N türün ortalamasıdır (0 ya da yoksa: bütün türler).
+overallScore:
+  topSpeciesCount: 3
+
+# --- Spot Fit (mera uyumu) ---
+# Hava ve solunar bütün şehir için aynıdır; bu bölüm skoru meraya özgü kılar.
+# Katalogdaki mera özellikleri (spots.json: depth, currentExposure, pelagicCorridor,
+# features, primarySpecies, windExposure) türün habitat tercihiyle eşleştirilir.
+# Puanlar doğrudan skora eklenir (0-100 ölçeğinde) ve aşağıdaki sınırlarla kırpılır.
+spotFit:
+  maxBonus: 8           # bir türün bir meradan alabileceği en yüksek artı
+  maxPenalty: -8        # en düşük eksi
+
+  # Meranın ana türleri (primarySpecies) arasındaki sıraya göre puan: 1., 2., 3., 4.
+  primarySpeciesPoints: [4, 3, 2, 1]
+
+  # Türün 16 meradaki ortalama (statik) uyumu. Puandan çıkarılır; böylece uyum
+  # görelidir: şehir geneli ortalama skor değişmez, meralar onun çevresinde ayrışır.
+  # Katalog ya da aşağıdaki tercihler değişirse yeniden hesaplanır:
+  #   app.services.spot_fit.compute_baselines  (tests/test_spot_fit.py eşitliği denetler)
+  baseline:
+    istavrit: 5
+    cinekop: 5
+    sarikanat: 3
+    palamut: 4
+    karagoz: 5
+    mirmir: 0
+    lufer: 3
+    levrek: 3
+    kolyoz: 2
+
+  # Tür habitat tercihleri. Anahtarlar spots.json değerleriyle birebir aynıdır.
+  # "derin / akıntılı / sığ" etiketleri depth ve current ile zaten ifade edildiği
+  # için features altında tekrar puanlanmaz.
+  habitat:
+    # İstavrit: sürü balığı; ışığa gelir, iskele ve korunaklı kıyıları sever.
+    istavrit:
+      depth:    { medium: 1 }
+      current:  { medium: 1 }
+      features: { aydınlatmalı: 2, korunaklı: 1 }
+    # Çinekop / sarıkanat: yem balığını akıntı hattında kovalayan pelajik avcı.
+    cinekop:
+      pelagicCorridor: 2
+      depth:    { deep: 1, shallow: -1 }
+      current:  { high: 2, medium: 1, low: -1 }
+    sarikanat:
+      pelagicCorridor: 2
+      depth:    { deep: 1, shallow: -1 }
+      current:  { high: 2, medium: 1, low: -1 }
+    # Palamut: hızlı pelajik; derin ve güçlü akıntılı geçiş hattı.
+    palamut:
+      pelagicCorridor: 3
+      depth:    { deep: 2, shallow: -2 }
+      current:  { high: 2, low: -2 }
+    # Karagöz: kayalık yapıya bağlı, gece beslenen dip balığı.
+    karagoz:
+      depth:    { medium: 1, deep: 1 }
+      current:  { medium: 1 }
+      features: { kayalık: 3, gece_uygun: 1, kumlu: -1 }
+    # Mırmır: kumlu, sığ ve sakin zeminlerde gezer.
+    mirmir:
+      depth:    { shallow: 2, deep: -2 }
+      current:  { low: 1, high: -2 }
+      features: { kumlu: 3, sakin: 2, kayalık: -1 }
+    # Lüfer: çinekopun büyüğü; daha derin su ister.
+    lufer:
+      pelagicCorridor: 2
+      depth:    { deep: 2, shallow: -2 }
+      current:  { high: 2, low: -1 }
+    # Levrek: kayalık, akıntı kırılması ve ışık altı; gece avcısı.
+    levrek:
+      current:  { medium: 1, high: 1 }
+      features: { kayalık: 2, gece_uygun: 1, aydınlatmalı: 1 }
+    # Kolyoz: istavrit gibi sürü balığı ama geçiş hattını izler.
+    kolyoz:
+      pelagicCorridor: 2
+      current:  { high: 1, medium: 1 }
+      features: { aydınlatmalı: 1 }
+
+  # Anlık rüzgârın meraya etkisi (türden bağımsız). Rüzgâr, meranın
+  # windExposure.onshoreDirsDeg / offshoreDirsDeg yönlerine toleranceDeg kadar
+  # yakınsa etkili sayılır; etki minWindKmh → fullEffectKmh arasında doğrusal artar.
+  windExposure:
+    minWindKmh: 10
+    fullEffectKmh: 25
+    toleranceDeg: 45
+    onshorePenalty: -4   # kıyıya vuran rüzgâr; (1 - shelterScore) ile ölçeklenir
+    offshoreBonus: 2     # arkadan esen rüzgâr; kıyı suyu sakin kalır

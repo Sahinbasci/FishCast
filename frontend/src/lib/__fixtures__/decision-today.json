@@ -1,7 +1,7 @@
 {
  "meta": {
-  "contractVersion": "1.6.0",
-  "generatedAt": "2026-12-08T15:22:49.318770+00:00",
+  "contractVersion": "1.7.0",
+  "generatedAt": "2026-12-08T18:31:02.101999+00:00",
   "timezone": "Europe/Istanbul"
  },
  "daySummary": {
@@ -66,50 +66,55 @@
   {
    "regionId": "avrupa",
    "recommendedSpot": {
-    "spotId": "emirgan",
-    "nameTR": "Emirgan",
+    "spotId": "arnavutkoy",
+    "nameTR": "Arnavutköy",
     "spotWindBandKmhMin": 5.0,
     "spotWindBandKmhMax": 20.0,
     "whyTR": [
+     "Sarıkanat için uygun mera: güçlü akıntı, pelajik geçiş hattı",
      "Karagöz spin ile tutulmaz — LRF/yemli dip dene.",
-     "Soğuk su — çinekop/sarıkanat yeme geç.",
-     "Pelajik koridorda — göçmen türler geçişte"
+     "Soğuk su — çinekop/sarıkanat yeme geç."
     ],
     "targets": [
      {
-      "speciesId": "cinekop",
-      "speciesNameTR": "Çinekop",
-      "score0to100": 88,
-      "confidence0to1": 0.4,
+      "speciesId": "karagoz",
+      "speciesNameTR": "Karagöz",
+      "score0to100": 86,
+      "confidence0to1": 0.35,
       "mode": "chasing",
       "bestWindowIndex": 0
      },
      {
       "speciesId": "sarikanat",
       "speciesNameTR": "Sarıkanat",
-      "score0to100": 88,
+      "score0to100": 85,
       "confidence0to1": 0.4,
       "mode": "chasing",
       "bestWindowIndex": 0
      },
      {
-      "speciesId": "istavrit",
-      "speciesNameTR": "İstavrit",
-      "score0to100": 81,
-      "confidence0to1": 0.35,
+      "speciesId": "cinekop",
+      "speciesNameTR": "Çinekop",
+      "score0to100": 84,
+      "confidence0to1": 0.4,
       "mode": "chasing",
       "bestWindowIndex": 0
      },
      {
-      "speciesId": "karagoz",
-      "speciesNameTR": "Karagöz",
-      "score0to100": 69,
-      "confidence0to1": 0.35,
+      "speciesId": "mirmir",
+      "speciesNameTR": "Mırmır",
+      "score0to100": 73,
+      "confidence0to1": 0.4,
       "mode": "chasing",
       "bestWindowIndex": 0
      }
     ],
     "recommendedTechniques": [
+     {
+      "techniqueId": "lrf",
+      "techniqueNameTR": "LRF",
+      "setupHintTR": null
+     },
      {
       "techniqueId": "yemli_dip",
       "techniqueNameTR": "Yemli Dip",
@@ -118,11 +123,6 @@
      {
       "techniqueId": "kursun_arkasi",
       "techniqueNameTR": "Kurşun Arkası",
-      "setupHintTR": null
-     },
-     {
-      "techniqueId": "lrf",
-      "techniqueNameTR": "LRF",
       "setupHintTR": null
      }
     ],
@@ -133,18 +133,18 @@
       "reasonTR": "Kural gereği kaçınılmalı"
      },
      {
-      "techniqueId": "shore_jig",
-      "techniqueNameTR": "Shore Jig",
+      "techniqueId": "capari",
+      "techniqueNameTR": "Çapari",
       "reasonTR": "Kural gereği kaçınılmalı"
      },
      {
-      "techniqueId": "capari",
-      "techniqueNameTR": "Çapari",
+      "techniqueId": "shore_jig",
+      "techniqueNameTR": "Shore Jig",
       "reasonTR": "Kural gereği kaçınılmalı"
      }
     ],
     "reportSignals24h": {
-     "spotId": "emirgan",
+     "spotId": "arnavutkoy",
      "totalReports": 0,
      "speciesCounts": {},
      "techniqueCounts": {},
@@ -161,45 +161,50 @@
     "spotWindBandKmhMin": 5.0,
     "spotWindBandKmhMax": 20.0,
     "whyTR": [
+     "Sarıkanat için uygun mera: güçlü akıntı, pelajik geçiş hattı",
      "Karagöz spin ile tutulmaz — LRF/yemli dip dene.",
-     "Soğuk su — çinekop/sarıkanat yeme geç.",
-     "Pelajik koridorda — göçmen türler geçişte"
+     "Soğuk su — çinekop/sarıkanat yeme geç."
     ],
     "targets": [
      {
-      "speciesId": "cinekop",
-      "speciesNameTR": "Çinekop",
-      "score0to100": 88,
-      "confidence0to1": 0.4,
+      "speciesId": "karagoz",
+      "speciesNameTR": "Karagöz",
+      "score0to100": 86,
+      "confidence0to1": 0.35,
       "mode": "chasing",
       "bestWindowIndex": 0
      },
      {
       "speciesId": "sarikanat",
       "speciesNameTR": "Sarıkanat",
-      "score0to100": 88,
+      "score0to100": 84,
       "confidence0to1": 0.4,
       "mode": "chasing",
       "bestWindowIndex": 0
      },
      {
-      "speciesId": "istavrit",
-      "speciesNameTR": "İstavrit",
-      "score0to100": 81,
-      "confidence0to1": 0.35,
+      "speciesId": "cinekop",
+      "speciesNameTR": "Çinekop",
+      "score0to100": 83,
+      "confidence0to1": 0.4,
       "mode": "chasing",
       "bestWindowIndex": 0
      },
      {
-      "speciesId": "karagoz",
-      "speciesNameTR": "Karagöz",
-      "score0to100": 69,
-      "confidence0to1": 0.35,
+      "speciesId": "mirmir",
+      "speciesNameTR": "Mırmır",
+      "score0to100": 73,
+      "confidence0to1": 0.4,
       "mode": "chasing",
       "bestWindowIndex": 0
      }
     ],
     "recommendedTechniques": [
+     {
+      "techniqueId": "lrf",
+      "techniqueNameTR": "LRF",
+      "setupHintTR": null
+     },
      {
       "techniqueId": "yemli_dip",
       "techniqueNameTR": "Yemli Dip",
@@ -208,11 +213,6 @@
      {
       "techniqueId": "kursun_arkasi",
       "techniqueNameTR": "Kurşun Arkası",
-      "setupHintTR": null
-     },
-     {
-      "techniqueId": "lrf",
-      "techniqueNameTR": "LRF",
       "setupHintTR": null
      }
     ],
@@ -223,13 +223,13 @@
       "reasonTR": "Kural gereği kaçınılmalı"
      },
      {
-      "techniqueId": "shore_jig",
-      "techniqueNameTR": "Shore Jig",
+      "techniqueId": "capari",
+      "techniqueNameTR": "Çapari",
       "reasonTR": "Kural gereği kaçınılmalı"
      },
      {
-      "techniqueId": "capari",
-      "techniqueNameTR": "Çapari",
+      "techniqueId": "shore_jig",
+      "techniqueNameTR": "Shore Jig",
       "reasonTR": "Kural gereği kaçınılmalı"
      }
     ],
@@ -251,23 +251,15 @@
     "spotWindBandKmhMin": 5.0,
     "spotWindBandKmhMax": 20.0,
     "whyTR": [
+     "Çinekop için uygun mera: güçlü akıntı, pelajik geçiş hattı",
      "Karagöz spin ile tutulmaz — LRF/yemli dip dene.",
-     "Soğuk su — çinekop/sarıkanat yeme geç.",
-     "Pelajik koridorda — göçmen türler geçişte"
+     "Soğuk su — çinekop/sarıkanat yeme geç."
     ],
     "targets": [
      {
-      "speciesId": "istavrit",
-      "speciesNameTR": "İstavrit",
-      "score0to100": 91,
-      "confidence0to1": 0.35,
-      "mode": "chasing",
-      "bestWindowIndex": 0
-     },
-     {
       "speciesId": "cinekop",
       "speciesNameTR": "Çinekop",
-      "score0to100": 88,
+      "score0to100": 82,
       "confidence0to1": 0.4,
       "mode": "chasing",
       "bestWindowIndex": 0
@@ -275,7 +267,7 @@
      {
       "speciesId": "sarikanat",
       "speciesNameTR": "Sarıkanat",
-      "score0to100": 88,
+      "score0to100": 82,
       "confidence0to1": 0.4,
       "mode": "chasing",
       "bestWindowIndex": 0
@@ -283,18 +275,21 @@
      {
       "speciesId": "karagoz",
       "speciesNameTR": "Karagöz",
-      "score0to100": 61,
+      "score0to100": 75,
       "confidence0to1": 0.35,
+      "mode": "chasing",
+      "bestWindowIndex": 0
+     },
+     {
+      "speciesId": "mirmir",
+      "speciesNameTR": "Mırmır",
+      "score0to100": 74,
+      "confidence0to1": 0.4,
       "mode": "chasing",
       "bestWindowIndex": 0
      }
     ],
     "recommendedTechniques": [
-     {
-      "techniqueId": "capari",
-      "techniqueNameTR": "Çapari",
-      "setupHintTR": null
-     },
      {
       "techniqueId": "yemli_dip",
       "techniqueNameTR": "Yemli Dip",

@@ -8,6 +8,9 @@ import TechniqueTag from "./TechniqueTag";
 
 function getWhyIcon(message: string) {
   const lower = message.toLocaleLowerCase("tr-TR");
+  if (lower.includes("için uygun mera")) {
+    return "Mera";
+  }
   if (lower.includes("rüzgâr") || lower.includes("poyraz") || lower.includes("lodos")) {
     return "Rüzgâr";
   }

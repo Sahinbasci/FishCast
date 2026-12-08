@@ -59,7 +59,7 @@ export default function SpotsPage() {
             <p className="eyebrow">Meralar</p>
             <h1 className="mt-3 text-3xl font-bold tracking-[-0.05em] text-[var(--text-primary)]">Boğaz&apos;ın 16 kıyı merası</h1>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-[var(--text-secondary)]">
-              Skorlar bugünün hava, deniz ve solunar verisine göre hesaplanır. Bir meraya dokunarak tür kırılımını gör ve rapor bırak.
+              Skorlar bugünün hava, deniz ve solunar verisiyle meranın yapısına (derinlik, akıntı, zemin) göre hesaplanır. Bir meraya dokunarak tür kırılımını gör ve rapor bırak.
             </p>
           </div>
           <span className={pillClass} aria-live="polite">

@@ -51,6 +51,7 @@ class ScoreBreakdown(ApiModel):
     season_adjustment: float | None = Field(default=None, description="v1.3+ otoriter sezon düzeltmesi")
     season_multiplier: float | None = Field(default=None, description="Kullanımdan kalktı, her zaman 1.0")
     rules_bonus: float | None = None
+    spot_fit: int | None = Field(default=None, description="v1.7+ mera uyumu puanı (skora eklenir; − ya da +)")
 
 
 class SpeciesScore(ApiModel):
@@ -67,6 +68,10 @@ class SpeciesScore(ApiModel):
     recommended_techniques: list[TechniqueReco]
     avoid_techniques: list[AvoidTechnique]
     breakdown: ScoreBreakdown | None = None
+    spot_fit_reasons_tr: list[str] = Field(
+        default_factory=list,
+        description="v1.7+ mera uyumu puanının gerekçeleri (puan 0 ise boş)",
+    )
 
 
 class ActiveRule(ApiModel):

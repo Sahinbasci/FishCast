@@ -20,25 +20,27 @@ motoruyla birleştirir; 16 mera × 6 tür için skor üretir ve şu soruyu yanı
 | CRUD + sayfalama + sahiplik | [backend/app/routers/reports.py](backend/app/routers/reports.py) |
 | SQL toplama sorguları (kişisel ve topluluk istatistikleri) | [backend/app/services/reports.py](backend/app/services/reports.py), [backend/app/routers/stats.py](backend/app/routers/stats.py) |
 | Tahmin görünümü: dış API + uygulama içi önbellek + 503 | [backend/app/services/outlook.py](backend/app/services/outlook.py) |
+| Yapılandırmayla sürülen saf fonksiyon: mera uyumu (skoru meraya özgü kılar) | [backend/app/services/spot_fit.py](backend/app/services/spot_fit.py), [scoring_config.yaml](backend/app/data/scoring_config.yaml) |
 | Alembic göçleri (açılışta otomatik, Postgres'te kilitli) | [backend/app/db.py](backend/app/db.py), [backend/app/migrations/](backend/app/migrations/) |
 | Server-Sent Events (canlı akış) | `GET /api/v1/reports/live` |
 | Her uçta `response_model` (Pydantic v2) | [backend/app/schemas/](backend/app/schemas/) |
 | Hız sınırı (sınıf tabanlı bağımlılık) | [backend/app/core/ratelimit.py](backend/app/core/ratelimit.py) |
 | Saf ASGI middleware (istek kimliği, Cache-Control, güvenlik başlıkları) | [backend/app/core/middleware.py](backend/app/core/middleware.py) |
 | Özel hata yakalayıcılar (Türkçe, tutarlı) | [backend/app/core/errors.py](backend/app/core/errors.py) |
-| Testler (her test kendi uygulaması + bellek içi DB) | [backend/tests/](backend/tests/) — 307 test, %91 kapsam; CI'da ayrıca gerçek Postgres 17 |
+| Testler (her test kendi uygulaması + bellek içi DB) | [backend/tests/](backend/tests/) — 349 test, %92 kapsam; CI'da ayrıca gerçek Postgres 17 |
 
 ## Frontend'de neler var?
 
 - **Karar masası:** `/` — günün kararı, verimli pencereler, bölge kartları, harita, **3 günlük görünüm**
   (sabah / öğle / akşam), **haftanın topluluk nabzı** ve **SSE ile canlı rapor akışı**.
 - **Meralar:** `/spots` — 16 meranın bugünkü skorlarıyla aranabilir, bölgeye göre filtrelenebilir, sıralanabilir listesi.
-- **Mera sayfası:** `/spot/{id}` — tür kırılımı, son 24 saatin topluluk özeti, rapor formu, favoriye ekleme.
+- **Mera sayfası:** `/spot/{id}` — tür kırılımı ve **mera uyumu** (bu mera o tür için neden iyi ya da zayıf),
+  son 24 saatin topluluk özeti, rapor formu, favoriye ekleme.
 - **Av günlüğü:** `/catches` — kişisel istatistikler, raporları düzenleme, silme, sayfalı yükleme.
 - **Hesap:** `/hesap` — kayıt/giriş (JWT), profil, parola değişikliği, favori meralar, hesap silme. Giriş yapmadan misafir modu.
 - **Arayüz:** mobilde alt sekme çubuğu, iskelet yükleme ekranları, bildirimler (toast), erişilebilir onay
   pencereleri, 404/hata sayfaları, PWA manifest ve paylaşım görseli.
-- Next.js 16 · React 19 · SWR · Zod ile çalışma zamanında sözleşme doğrulaması · 34 Jest testi
+- Next.js 16 · React 19 · SWR · Zod ile çalışma zamanında sözleşme doğrulaması · 38 Jest testi
   (backend'in gerçek yanıt örnekleri frontend şemalarına karşı sınanır).
 
 ## Hızlı başlangıç

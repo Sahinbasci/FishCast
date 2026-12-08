@@ -4,6 +4,7 @@ import ModeBadge from "@/components/ui/ModeBadge";
 import ConfidenceDot from "@/components/ui/ConfidenceDot";
 import TechniqueTag from "@/components/decision/TechniqueTag";
 import { SEASON_STATUS_CONFIG } from "@/lib/constants";
+import { describeSpotFit } from "@/lib/spotFit";
 
 interface SpeciesScoreProps {
   species: SpeciesScoreType;
@@ -12,6 +13,8 @@ interface SpeciesScoreProps {
 export default function SpeciesScoreRow({ species }: SpeciesScoreProps) {
   const seasonCfg = SEASON_STATUS_CONFIG[species.seasonStatus];
   const isDimmed = species.seasonStatus === "closed" || species.seasonStatus === "off";
+  const fit = describeSpotFit(species.breakdown?.spotFit);
+  const fitColor = fit?.tone === "positive" ? "var(--teal-primary)" : "var(--sand-primary)";
 
   return (
     <div className={`card p-5 ${isDimmed ? "opacity-45" : ""}`}>
@@ -58,8 +61,36 @@ export default function SpeciesScoreRow({ species }: SpeciesScoreProps) {
         </div>
       )}
 
+      {fit && seasonCfg?.showBreakdown !== false && (
+        <div className="mt-5 border-t border-white/8 pt-4">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <span className="eyebrow">Mera uyumu</span>
+            <span
+              className="rounded-full px-2.5 py-0.5 text-xs font-bold"
+              style={{ color: fitColor, border: `1px solid ${fitColor}`, backgroundColor: "rgba(255,255,255,0.03)" }}
+              aria-label={`Mera uyumu ${fit.label} puan`}
+            >
+              {fit.label}
+            </span>
+            <span className="text-xs text-[var(--text-muted)]">{fit.summary}</span>
+          </div>
+          {species.spotFitReasonsTR && species.spotFitReasonsTR.length > 0 && (
+            <ul className="mt-3 flex flex-wrap gap-2">
+              {species.spotFitReasonsTR.map((reason) => (
+                <li
+                  key={reason}
+                  className="rounded-full border border-white/10 px-3 py-1 text-xs font-semibold text-[var(--text-secondary)]"
+                >
+                  {reason}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
       {species.breakdown && seasonCfg?.showBreakdown !== false && (
-        <div className="mt-5 grid grid-cols-5 gap-2 border-t border-white/8 pt-4 text-xs">
+        <div className="mt-4 grid grid-cols-5 gap-2 border-t border-white/8 pt-4 text-xs">
           {[
             { label: "Basınç", value: species.breakdown.pressure },
             { label: "Rüzgâr", value: species.breakdown.wind },

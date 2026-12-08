@@ -1,17 +1,22 @@
 # SCORING_ENGINE.md — FishCast Skor Motoru
 
-> Contract Version: 1.4.2 | 2026-02-23
+> Contract Version: 1.7.0 | 2026-12-08
 
-## Formül (v1.3 — Additive Season)
+## Formül (v1.7 — Additive Season + Mera Uyumu)
 ```
 weighted_sum = Σ(ağırlık_i × param_skor_i)          # 0.0–1.0
 season_adj   = compute_season_adjustment(species, month, weighted_sum)  # additive int
 capped_bonus = category_capped_rule_bonus(species)   # see § Category Caps
+spot_fit     = compute_spot_fit(species, spot, weather)  # −8..+8, see § Mera Uyumu
 
 TürSkoru = clamp(0, 100,
-    round(weighted_sum × 100 + season_adj) + capped_bonus
+    round(weighted_sum × 100 + season_adj) + capped_bonus + spot_fit
 )
+
+MeraSkoru (overallScore) = sezonu açık türlerden en yüksek skorlu ilk 3'ün ortalaması
 ```
+
+> **v1.7:** `spot_fit` skoru meraya özgü kılar; `overallScore` artık bütün türlerin değil en iyi üç türün ortalamasıdır. Ayrıntı: § Mera Uyumu.
 
 > **v1.2→v1.3 breaking change:** `sezon_çarpanı` (multiplicative, 0.0/1.0/1.2) replaced with `season_adj` (additive int). Off-season scores are **never zeroed** — they get a negative adjustment (e.g. -22) but remain positive.
 >
@@ -178,6 +183,54 @@ def compute_confidence(data_quality, has_reports_24h, season_status,
 ```
 
 > **v1.3:** Confidence **never returns 0.0** (min 0.1). Off-season reduces confidence but does not eliminate it.
+
+---
+
+## Mera Uyumu (v1.7)
+
+Hava ve solunar verisi bütün İstanbul için aynıdır. Kuralların tetiklenmediği sakin günlerde
+bu yüzden 16 meranın skoru eşitleniyordu. Mera uyumu, kataloğun zaten bildiği mera özelliklerini
+türün habitat tercihiyle eşleştirir ve tür skoruna sınırlı bir puan ekler ya da çıkarır.
+
+```
+statik   = ana_tür_sırası_puanı + derinlik + akıntı + pelajik_geçiş + Σ zemin/ortam özellikleri
+spot_fit = clamp(maxPenalty, maxBonus, statik − baseline[tür] + rüzgâr_etkisi)
+```
+
+| Parça | Kaynak (spots.json) | Kural |
+|---|---|---|
+| Ana tür sırası | `primarySpecies` | 1.–4. sıra: +4, +3, +2, +1 |
+| Derinlik | `depth` | Türün tercih tablosu (ör. palamut: deep +2, shallow −2) |
+| Akıntı | `currentExposure` | Türün tercih tablosu (ör. çinekop: high +2, low −1) |
+| Pelajik geçiş | `pelagicCorridor` | Pelajik türlere +2/+3 |
+| Zemin / ortam | `features` | ör. karagöz: kayalık +3; mırmır: kumlu +3, sakin +2; istavrit: aydınlatmalı +2 |
+| Rüzgâr etkisi | `windExposure` | Aşağıda |
+
+**Göreli puan.** `baseline[tür]`, türün statik uyumunun 16 meradaki ortalamasıdır ve puandan çıkarılır.
+Böylece bir türün şehir geneli ortalama skoru değişmez (kalibrasyon ve GO eşiği kaymaz); meralar o
+ortalamanın çevresinde ayrışır. Katalog ya da tercihler değişince `baseline` yeniden hesaplanır
+(`compute_baselines`); bir test eşitliği denetler.
+
+**Rüzgâr etkisi** (türden bağımsız). Rüzgâr 10 km/sa altındaysa etkisizdir; 10→25 km/sa arasında etki
+doğrusal artar. Rüzgâr meranın `onshoreDirsDeg` yönlerine ±45° yakınsa ceza
+`−4 × şiddet × (1 − shelterScore)`, `offshoreDirsDeg` yönlerine yakınsa artı `+2 × şiddet` uygulanır.
+Aynı poyraz, kuzeye bakan Kandilli'yi cezalandırırken güneye bakan Aşiyan'a avantaj verir.
+
+**Açıklanabilirlik.** Her tür skoru `breakdown.spotFit` (puan) ve `spotFitReasonsTR` (en çok 4 gerekçe)
+taşır. Gerekçeler puanın yönüyle uyumlu parçalardan seçilir: artı puanda "Güçlü akıntı", "Kayalık zemin";
+eksi puanda "Sığ su", "Zayıf akıntı". Karar çıktısındaki `whyTR`, hedef türlerden bu merada ortalamanın
+üstünde olan ilki için bir cümle içerir: "Sarıkanat için uygun mera: güçlü akıntı, pelajik geçiş hattı".
+
+**Mera skoru (overallScore).** Bir meraya en iyi türleri için gidilir; o gün zayıf kalan türler
+ortalamayı aşağı çekmemelidir. `overallScore`, sezonu açık türlerden en yüksek skorlu ilk
+`overallScore.topSpeciesCount` (= 3) türün ortalamasıdır. Değer 0 ya da tanımsızsa bütün türlerin
+ortalaması alınır (v1.6 ve öncesindeki davranış).
+
+**Yapılandırma.** Bütün tercih ve sınırlar `scoring_config.yaml` → `spotFit` ve `overallScore`
+altındadır; kodda balıkçılık bilgisi yoktur. Kod: `app/services/spot_fit.py` (saf fonksiyon).
+
+**Tutarlılık (v1.7).** `/scores/*` uçları artık `/decision/today` ile aynı gün ışığı ve su kütlesi
+bağlamını kullanır; aynı mera ve türün skoru iki uçta da aynıdır.
 
 ---
 
@@ -546,3 +599,5 @@ Structured JSON logging via `fishcast.telemetry` logger after each `generate_dec
 9. Health block: reasonsCode + reasonsTR + reasons alias (v1.3.2)
 10. Trace guard: blocked/allowed/meta shows downgrade (v1.3.2)
 11. Smoke script: 4 offline scenarios — `backend/scripts/smoke_decision.py`
+12. Mera uyumu: habitat eşleşmeleri, rüzgâr etkisi, sınırlar, `baseline` = katalog ortalaması,
+    sakin havada meraların ayrışması, `/scores` ↔ `/decision` tutarlılığı — `tests/test_spot_fit.py` (v1.7)

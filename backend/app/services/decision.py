@@ -25,6 +25,7 @@ from app.services.scoring import (
     compute_water_mass_proxy,
 )
 from app.services.solunar import compute_daylight
+from app.services.spot_fit import compute_spot_fit
 from app.services.weather import WeatherData
 from app.utils.clock import istanbul_now
 from app.utils.telemetry import log_decision_event
@@ -103,6 +104,22 @@ def compute_best_windows(
     return windows[:4]
 
 
+def _overall_score(species_scores: dict[str, dict[str, Any]], scoring_config: dict[str, Any] | None) -> int:
+    """Meranın genel skoru: sezonu açık türlerden en yüksek skorlu ilk N türün ortalaması.
+
+    Bir meraya en iyi türleri için gidilir; o gün zayıf kalan türler ortalamayı aşağı
+    çekmemelidir. N, `scoring_config.yaml` → `overallScore.topSpeciesCount` değeridir
+    (yoksa ya da 0 ise sezonu açık bütün türler — v1.6 ve öncesindeki davranış).
+    """
+    in_season = sorted(
+        (data["score"] for data in species_scores.values() if data["seasonStatus"] != "off"),
+        reverse=True,
+    )
+    top_n = int((scoring_config or {}).get("overallScore", {}).get("topSpeciesCount", 0))
+    considered = in_season[:top_n] if top_n > 0 else in_season
+    return round(sum(considered) / max(1, len(considered)))
+
+
 def compute_spot_scores(
     spot: SpotOut,
     weather: WeatherData,
@@ -121,6 +138,14 @@ def compute_spot_scores(
     v1.3: Accepts scoring_config, seasonality_config, daylight_data, water_mass_proxy.
     v1.3.1: trace_level param for debugging.
     """
+    # /scores ve /decision aynı bağlamla hesaplasın: çağıran vermediyse burada üretilir
+    if daylight_data is None:
+        daylight_data = compute_daylight(now)
+    if water_mass_proxy is None:
+        water_mass_proxy = compute_water_mass_proxy(
+            weather.wind_direction_cardinal, weather.wind_speed_kmh, scoring_config
+        )
+
     # Build context with v1.3 fields
     context = build_rule_context(
         weather, spot, solunar_data, now,
@@ -142,11 +167,10 @@ def compute_spot_scores(
         pressure_config = scoring_config["pressureThresholds"]
 
     species_scores: dict[str, dict[str, Any]] = {}
-    score_sum = 0
-    score_count = 0
 
     for sp_id in TIER1_SPECIES:
         bonus = rule_result.species_bonuses.get(sp_id, 0)
+        fit = compute_spot_fit(sp_id, spot, weather, scoring_config)
 
         score_data = calculate_species_score(
             species_id=sp_id,
@@ -163,6 +187,7 @@ def compute_spot_scores(
             seasonality_config=seasonality_config,
             coord_accuracy=coord_accuracy,
             fired_rules_count=rule_result.fired_rules_count,
+            spot_fit=fit.points,
         )
 
         # Mode derivation
@@ -213,13 +238,10 @@ def compute_spot_scores(
             "recommendedTechniques": recommended_techniques[:3],
             "avoidTechniques": avoid_techniques,
             "breakdown": score_data.get("breakdown"),
+            "spotFitReasonsTR": list(fit.reasons_tr),
         }
 
-        if score_data["seasonStatus"] != "off":
-            score_sum += score_data["score"]
-            score_count += 1
-
-    overall_score = round(score_sum / max(1, score_count))
+    overall_score = _overall_score(species_scores, scoring_config)
     if rule_result.is_no_go:
         overall_score = 0
 
@@ -407,6 +429,21 @@ def _collect_region_techniques(
     return recommended[:3], avoided
 
 
+def _spot_fit_line(sorted_species: list[tuple[str, dict[str, Any]]]) -> str | None:
+    """Hedef türlerden bu merada ortalamanın üstünde olan ilkinin nedenini tek cümleyle söyler."""
+    for species_id, data in sorted_species:
+        points = (data.get("breakdown") or {}).get("spotFit", 0)
+        reasons = data.get("spotFitReasonsTR") or []
+        if points <= 0 or not reasons:
+            continue
+        # "Ana türlerinden" bilgisi tek başına bir neden değil; somut özellikler öne alınır
+        concrete = [reason for reason in reasons if reason != "Bu meranın ana türlerinden"]
+        picked = (concrete or reasons)[:2]
+        listed = ", ".join(reason[:1].lower() + reason[1:] for reason in picked)
+        return f"{SPECIES_NAME_TR.get(species_id, species_id)} için uygun mera: {listed}"
+    return None
+
+
 def _real_or(value: Any, fallback: float) -> float:
     """Gerçek tahmin değeri sayıysa onu, değilse (eski tahmini) yedeği döner."""
     if isinstance(value, (int, float)) and not isinstance(value, bool):
@@ -527,17 +564,23 @@ def generate_decision(
             best_spot.technique_bias or best_spot.primary_techniques,
         )
 
+        # "Neden burada?" sorusunun ilk yanıtı meranın kendisidir; kural mesajları onu izler
         why_tr: list[str] = []
+        fit_line = _spot_fit_line(sorted_species)
+        if fit_line:
+            why_tr.append(fit_line)
         target_species_ids = {sp_id for sp_id, _ in sorted_species}
+        rule_messages = 0
         for rule_info in result["activeRules"]:
             affected_species = set(rule_info.get("affectedSpecies", []))
             if affected_species and not affected_species.intersection(target_species_ids):
                 continue
             if rule_info["messageTR"] and rule_info["messageTR"] not in why_tr:
                 why_tr.append(rule_info["messageTR"])
-            if len(why_tr) == 2:
+                rule_messages += 1
+            if rule_messages == 2:
                 break
-        if best_spot.pelagic_corridor:
+        if not fit_line and best_spot.pelagic_corridor:
             why_tr.append("Pelajik koridorda — göçmen türler geçişte")
         if weather.wind_speed_kmh <= 15:
             tr_name = weather.wind_direction_tr

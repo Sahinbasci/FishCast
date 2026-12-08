@@ -1,12 +1,27 @@
 # INSTRUCTIONS.md — FishCast Project
 
-> Contract Version: 1.6.0 | API 2.1.0 | 2026-12-08
+> Contract Version: 1.7.0 | API 2.2.0 | 2026-12-08
 >
 > CEN 3001 Advanced Computer Programming — FastAPI dönem projesi
 
 ## Proje
 **FishCast** — Istanbul kıyı balıkçıları için veri temelli av karar destek sistemi.
 MVP: 3 hafta. Kural motoru balıkçı feedback'iyle agresif iterate edilecek.
+
+## Changelog v2.2.0 / contract 1.7.0 (2026-12-08) — Mera uyumu
+- **Sorun:** hava ve solunar bütün şehir için aynı olduğundan, kuralların tetiklenmediği sakin günlerde
+  16 meranın skoru aynı çıkıyordu (ör. hepsi 81).
+- **Mera uyumu (`app/services/spot_fit.py`):** katalogdaki mera özellikleri (derinlik, akıntı, zemin, pelajik
+  geçiş, ana türler) türün habitat tercihiyle eşleştirilir; anlık rüzgârın meraya geliş yönü ve korunak da
+  hesaba girer. Tür skoruna −8..+8 puan eklenir. Puan türün İstanbul ortalamasına göre görelidir; şehir
+  geneli ortalama skor ve GO eşiği kaymaz.
+- **Açıklanabilir:** `breakdown.spotFit` + `spotFitReasonsTR`; kararın `whyTR` satırı "Sarıkanat için uygun
+  mera: güçlü akıntı, pelajik geçiş hattı" der. Arayüzde tür kartında "Mera uyumu" satırı.
+- **Mera skoru:** `overallScore` artık en iyi 3 türün ortalaması (bir meraya en iyi türleri için gidilir).
+- **Tutarlılık düzeltmesi:** `/scores/*` uçları `/decision/today` ile aynı gün ışığı ve su kütlesi bağlamını
+  kullanır; aynı tür aynı merada iki uçta farklı skor göstermez.
+- **Yapılandırma:** bütün tercih ve sınırlar `scoring_config.yaml` → `spotFit`, `overallScore`.
+- **Sayılar:** 33 uç, 349 backend testi (%92 kapsam), 38 frontend testi.
 
 ## Changelog v2.1.0 / contract 1.6.0 (2026-12-08) — Canlı deniz verisi, görünüm, istatistikler
 - **Canlı deniz verisi:** su sıcaklığı ve dalga yüksekliği anahtarsız **Open-Meteo Marine** API'sinden gelir
@@ -145,7 +160,7 @@ fishcast/
 │   ├── catalog.py        # app/data dosyalarının açılışta yüklenip doğrulanması
 │   ├── routers/          # auth, users, reports, decision, scores, spots, species, techniques, solunar, health, internal
 │   ├── schemas/          # Pydantic istek/yanıt şemaları (camelCase JSON)
-│   ├── services/         # scoring, rules, mode, decision, weather, solunar, reports, cache_store
+│   ├── services/         # scoring, spot_fit, rules, mode, decision, outlook, weather, solunar, reports, cache_store
 │   ├── models/           # tables.py (SQLModel) + Pydantic referans modelleri + enums.py
 │   └── data/             # spots.json, species.json, rules.yaml, rules_schema.json
 ├── docs/

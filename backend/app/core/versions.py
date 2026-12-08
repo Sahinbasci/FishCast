@@ -6,10 +6,10 @@ artık her yer buradan okur.
 
 from typing import Final
 
-APP_VERSION: Final = "2.1.0"
+APP_VERSION: Final = "2.2.0"
 """Servisin (FastAPI uygulamasının) sürümü."""
 
-CONTRACT_VERSION: Final = "1.6.0"
+CONTRACT_VERSION: Final = "1.7.0"
 """Decision/score çıktılarındaki `meta.contractVersion` değeri (API_CONTRACTS.md)."""
 
 ENGINE_VERSION: Final = "1.0.0"

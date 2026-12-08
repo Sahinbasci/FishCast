@@ -2,11 +2,11 @@
  "spotId": "bebek",
  "date": "2026-12-08",
  "meta": {
-  "contractVersion": "1.6.0",
-  "generatedAt": "2026-12-08T15:22:49.337293+00:00",
+  "contractVersion": "1.7.0",
+  "generatedAt": "2026-12-08T18:31:02.124967+00:00",
   "timezone": "Europe/Istanbul"
  },
- "overallScore": 75,
+ "overallScore": 84,
  "noGo": {
   "isNoGo": false,
   "reasonsTR": []
@@ -46,152 +46,87 @@
    }
   ],
   "moonPhase": "new_moon",
-  "moonIllumination": 0.3,
+  "moonIllumination": 0.2,
   "solunarRating": 0.9
  },
  "speciesScores": [
   {
-   "speciesId": "cinekop",
-   "speciesNameTR": "Çinekop",
-   "score0to100": 88,
-   "suppressedByNoGo": false,
-   "bestTime": "16:00-20:00",
-   "confidence0to1": 0.5,
-   "seasonStatus": "peak",
-   "mode": "selective",
-   "recommendedTechniques": [
-    {
-     "techniqueId": "yemli_dip",
-     "techniqueNameTR": "Yemli Dip",
-     "setupHintTR": null
-    },
-    {
-     "techniqueId": "kursun_arkasi",
-     "techniqueNameTR": "Kurşun Arkası",
-     "setupHintTR": null
-    }
-   ],
-   "avoidTechniques": [
-    {
-     "techniqueId": "shore_jig",
-     "techniqueNameTR": "Shore Jig",
-     "reasonTR": "Tür seçici — yapay yem yerine doğal yem tercih et"
-    },
-    {
-     "techniqueId": "spin",
-     "techniqueNameTR": "Spin",
-     "reasonTR": "Tür seçici — yapay yem yerine doğal yem tercih et"
-    }
-   ],
-   "breakdown": {
-    "pressure": 1.0,
-    "wind": 0.9,
-    "seaTemp": 0.45,
-    "solunar": 0.3,
-    "time": 1.0,
-    "seasonAdjustment": 12.0,
-    "seasonMultiplier": 1.0,
-    "rulesBonus": 0.0
-   }
-  },
-  {
-   "speciesId": "sarikanat",
-   "speciesNameTR": "Sarıkanat",
-   "score0to100": 88,
-   "suppressedByNoGo": false,
-   "bestTime": "16:00-20:00",
-   "confidence0to1": 0.5,
-   "seasonStatus": "peak",
-   "mode": "selective",
-   "recommendedTechniques": [
-    {
-     "techniqueId": "yemli_dip",
-     "techniqueNameTR": "Yemli Dip",
-     "setupHintTR": null
-    },
-    {
-     "techniqueId": "kursun_arkasi",
-     "techniqueNameTR": "Kurşun Arkası",
-     "setupHintTR": null
-    }
-   ],
-   "avoidTechniques": [
-    {
-     "techniqueId": "shore_jig",
-     "techniqueNameTR": "Shore Jig",
-     "reasonTR": "Tür seçici — yapay yem yerine doğal yem tercih et"
-    },
-    {
-     "techniqueId": "spin",
-     "techniqueNameTR": "Spin",
-     "reasonTR": "Tür seçici — yapay yem yerine doğal yem tercih et"
-    }
-   ],
-   "breakdown": {
-    "pressure": 1.0,
-    "wind": 0.9,
-    "seaTemp": 0.45,
-    "solunar": 0.3,
-    "time": 1.0,
-    "seasonAdjustment": 12.0,
-    "seasonMultiplier": 1.0,
-    "rulesBonus": 0.0
-   }
-  },
-  {
-   "speciesId": "istavrit",
-   "speciesNameTR": "İstavrit",
-   "score0to100": 81,
-   "suppressedByNoGo": false,
-   "bestTime": "05:00-08:00",
-   "confidence0to1": 0.45,
-   "seasonStatus": "shoulder",
-   "mode": "chasing",
-   "recommendedTechniques": [],
-   "avoidTechniques": [],
-   "breakdown": {
-    "pressure": 1.0,
-    "wind": 0.9,
-    "seaTemp": 0.75,
-    "solunar": 0.3,
-    "time": 1.0,
-    "seasonAdjustment": 3.0,
-    "seasonMultiplier": 1.0,
-    "rulesBonus": 0.0
-   }
-  },
-  {
-   "speciesId": "palamut",
-   "speciesNameTR": "Palamut",
-   "score0to100": 62,
-   "suppressedByNoGo": false,
-   "bestTime": "05:00-09:00",
-   "confidence0to1": 0.1,
-   "seasonStatus": "off",
-   "mode": "chasing",
-   "recommendedTechniques": [],
-   "avoidTechniques": [],
-   "breakdown": {
-    "pressure": 1.0,
-    "wind": 0.9,
-    "seaTemp": 0.35,
-    "solunar": 0.3,
-    "time": 1.0,
-    "seasonAdjustment": -9.0,
-    "seasonMultiplier": 1.0,
-    "rulesBonus": 0.0
-   }
-  },
-  {
    "speciesId": "karagoz",
    "speciesNameTR": "Karagöz",
-   "score0to100": 61,
+   "score0to100": 88,
    "suppressedByNoGo": false,
    "bestTime": "20:00-23:00",
    "confidence0to1": 0.45,
    "seasonStatus": "shoulder",
    "mode": "chasing",
-   "recommendedTechniques": [],
+   "recommendedTechniques": [
+    {
+     "techniqueId": "lrf",
+     "techniqueNameTR": "LRF",
+     "setupHintTR": null
+    },
+    {
+     "techniqueId": "yemli_dip",
+     "techniqueNameTR": "Yemli Dip",
+     "setupHintTR": null
+    }
+   ],
+   "avoidTechniques": [
+    {
+     "techniqueId": "spin",
+     "techniqueNameTR": "Spin",
+     "reasonTR": "Kural gereği kaçınılmalı"
+    },
+    {
+     "techniqueId": "capari",
+     "techniqueNameTR": "Çapari",
+     "reasonTR": "Kural gereği kaçınılmalı"
+    },
+    {
+     "techniqueId": "shore_jig",
+     "techniqueNameTR": "Shore Jig",
+     "reasonTR": "Kural gereği kaçınılmalı"
+    }
+   ],
+   "breakdown": {
+    "pressure": 1.0,
+    "wind": 0.9,
+    "seaTemp": 0.74,
+    "solunar": 0.3,
+    "time": 1.0,
+    "seasonAdjustment": 3.0,
+    "seasonMultiplier": 1.0,
+    "rulesBonus": 8.0,
+    "spotFit": 1
+   },
+   "spotFitReasonsTR": [
+    "Kayalık zemin",
+    "Bu meranın ana türlerinden",
+    "Gece avına uygun",
+    "Orta derinlik"
+   ]
+  },
+  {
+   "speciesId": "cinekop",
+   "speciesNameTR": "Çinekop",
+   "score0to100": 82,
+   "suppressedByNoGo": false,
+   "bestTime": "16:00-20:00",
+   "confidence0to1": 0.5,
+   "seasonStatus": "peak",
+   "mode": "chasing",
+   "recommendedTechniques": [
+    {
+     "techniqueId": "yemli_dip",
+     "techniqueNameTR": "Yemli Dip",
+     "setupHintTR": null
+    },
+    {
+     "techniqueId": "kursun_arkasi",
+     "techniqueNameTR": "Kurşun Arkası",
+     "setupHintTR": null
+    }
+   ],
    "avoidTechniques": [
     {
      "techniqueId": "spin",
@@ -202,18 +137,68 @@
    "breakdown": {
     "pressure": 1.0,
     "wind": 0.9,
-    "seaTemp": 0.74,
+    "seaTemp": 0.45,
     "solunar": 0.3,
-    "time": 0.3,
-    "seasonAdjustment": 3.0,
+    "time": 0.6,
+    "seasonAdjustment": 12.0,
     "seasonMultiplier": 1.0,
-    "rulesBonus": 0.0
-   }
+    "rulesBonus": 0.0,
+    "spotFit": 2
+   },
+   "spotFitReasonsTR": [
+    "Bu meranın ana türlerinden",
+    "Güçlü akıntı",
+    "Pelajik geçiş hattı"
+   ]
+  },
+  {
+   "speciesId": "sarikanat",
+   "speciesNameTR": "Sarıkanat",
+   "score0to100": 81,
+   "suppressedByNoGo": false,
+   "bestTime": "16:00-20:00",
+   "confidence0to1": 0.5,
+   "seasonStatus": "peak",
+   "mode": "chasing",
+   "recommendedTechniques": [
+    {
+     "techniqueId": "yemli_dip",
+     "techniqueNameTR": "Yemli Dip",
+     "setupHintTR": null
+    },
+    {
+     "techniqueId": "kursun_arkasi",
+     "techniqueNameTR": "Kurşun Arkası",
+     "setupHintTR": null
+    }
+   ],
+   "avoidTechniques": [
+    {
+     "techniqueId": "spin",
+     "techniqueNameTR": "Spin",
+     "reasonTR": "Kural gereği kaçınılmalı"
+    }
+   ],
+   "breakdown": {
+    "pressure": 1.0,
+    "wind": 0.9,
+    "seaTemp": 0.45,
+    "solunar": 0.3,
+    "time": 0.6,
+    "seasonAdjustment": 12.0,
+    "seasonMultiplier": 1.0,
+    "rulesBonus": 0.0,
+    "spotFit": 1
+   },
+   "spotFitReasonsTR": [
+    "Güçlü akıntı",
+    "Pelajik geçiş hattı"
+   ]
   },
   {
    "speciesId": "mirmir",
    "speciesNameTR": "Mırmır",
-   "score0to100": 57,
+   "score0to100": 75,
    "suppressedByNoGo": false,
    "bestTime": "20:00-23:00",
    "confidence0to1": 0.5,
@@ -226,11 +211,67 @@
     "wind": 0.9,
     "seaTemp": 0.74,
     "solunar": 0.3,
-    "time": 0.3,
+    "time": 1.0,
     "seasonAdjustment": 0.0,
     "seasonMultiplier": 1.0,
-    "rulesBonus": 0.0
-   }
+    "rulesBonus": 0.0,
+    "spotFit": -3
+   },
+   "spotFitReasonsTR": [
+    "Güçlü akıntı",
+    "Kayalık zemin"
+   ]
+  },
+  {
+   "speciesId": "istavrit",
+   "speciesNameTR": "İstavrit",
+   "score0to100": 67,
+   "suppressedByNoGo": false,
+   "bestTime": "05:00-08:00",
+   "confidence0to1": 0.45,
+   "seasonStatus": "shoulder",
+   "mode": "chasing",
+   "recommendedTechniques": [],
+   "avoidTechniques": [],
+   "breakdown": {
+    "pressure": 1.0,
+    "wind": 0.9,
+    "seaTemp": 0.75,
+    "solunar": 0.3,
+    "time": 0.3,
+    "seasonAdjustment": 3.0,
+    "seasonMultiplier": 1.0,
+    "rulesBonus": 0.0,
+    "spotFit": 0
+   },
+   "spotFitReasonsTR": []
+  },
+  {
+   "speciesId": "palamut",
+   "speciesNameTR": "Palamut",
+   "score0to100": 49,
+   "suppressedByNoGo": false,
+   "bestTime": "05:00-09:00",
+   "confidence0to1": 0.1,
+   "seasonStatus": "off",
+   "mode": "chasing",
+   "recommendedTechniques": [],
+   "avoidTechniques": [],
+   "breakdown": {
+    "pressure": 1.0,
+    "wind": 0.9,
+    "seaTemp": 0.35,
+    "solunar": 0.3,
+    "time": 0.3,
+    "seasonAdjustment": -9.0,
+    "seasonMultiplier": 1.0,
+    "rulesBonus": 0.0,
+    "spotFit": 1
+   },
+   "spotFitReasonsTR": [
+    "Pelajik geçiş hattı",
+    "Güçlü akıntı"
+   ]
   }
  ],
  "activeRules": [
@@ -252,6 +293,44 @@
     "cinekop"
    ],
    "messageTR": "Soğuk su — çinekop/sarıkanat yeme geç."
+  },
+  {
+   "ruleId": "poyraz_bluefish_water_boost",
+   "category": "weatherMode",
+   "appliedBonus": 10.0,
+   "affectedSpecies": [
+    "sarikanat",
+    "lufer",
+    "cinekop"
+   ],
+   "messageTR": "Poyraz soğuk su — lüfer ailesi aktif!"
+  },
+  {
+   "ruleId": "poyraz_palamut_water_penalty",
+   "category": "weatherMode",
+   "appliedBonus": -5.0,
+   "affectedSpecies": [
+    "palamut"
+   ],
+   "messageTR": "Poyraz soğuk su — palamut dibe iner."
+  },
+  {
+   "ruleId": "bebek_night_levrek",
+   "category": "istanbul",
+   "appliedBonus": 12.0,
+   "affectedSpecies": [
+    "levrek"
+   ],
+   "messageTR": "Bebek gece levrek merkezi."
+  },
+  {
+   "ruleId": "night_rocky_karagoz",
+   "category": "techniqueTime",
+   "appliedBonus": 8.0,
+   "affectedSpecies": [
+    "karagoz"
+   ],
+   "messageTR": "Gece kayalık — karagöz LRF/yemli dip ile, spin/çapari kaçın."
   }
  ]
 }

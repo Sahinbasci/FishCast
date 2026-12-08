@@ -4,8 +4,8 @@ All configs injected via parameters (no module-level state).
 Additive seasonality: NEVER hard-zeros a score.
 Dual-field backward compat: seasonAdjustment (new) + seasonMultiplier (deprecated).
 
-Formül (v1.3):
-    score = clamp(0, 100, round(weighted_sum * 100 + season_adj) + capped_bonus)
+Formül (v1.7):
+    score = clamp(0, 100, round(weighted_sum * 100 + season_adj) + capped_bonus + spot_fit)
 """
 
 from __future__ import annotations
@@ -447,11 +447,15 @@ def calculate_species_score(
     seasonality_config: dict[str, Any] | None = None,
     coord_accuracy: str = "approx",
     fired_rules_count: int = 0,
+    spot_fit: int = 0,
 ) -> dict[str, Any]:
     """Calculate final species score with v1.3 additive seasonality.
 
-    Formula (v1.3):
-        score = clamp(0, 100, round(weighted_sum * 100 + season_adj) + capped_bonus)
+    Formula (v1.7):
+        score = clamp(0, 100, round(weighted_sum * 100 + season_adj) + capped_bonus + spot_fit)
+
+    `spot_fit` meraya özgü uyum puanıdır (`app.services.spot_fit`); verilmezse 0'dır
+    ve formül v1.3 ile aynı sonucu verir.
 
     Returns dual-field breakdown for backward compat:
         seasonAdjustment (authoritative, new)
@@ -502,8 +506,8 @@ def calculate_species_score(
     else:
         capped_bonus = max(negative_floor, rule_bonus)
 
-    # Final score (v1.3 additive)
-    raw_score = round(weighted_sum * 100 + season_adj) + capped_bonus
+    # Final score (v1.3 additive; v1.7: + mera uyumu)
+    raw_score = round(weighted_sum * 100 + season_adj) + capped_bonus + spot_fit
     final_score = max(0, min(100, raw_score))
 
     # offFloor enforcement: off-season species never below configured floor
@@ -542,5 +546,6 @@ def calculate_species_score(
             "seasonAdjustment": season_adj,
             "seasonMultiplier": 1.0,  # DEPRECATED — always 1.0
             "rulesBonus": capped_bonus,
+            "spotFit": spot_fit,
         },
     }

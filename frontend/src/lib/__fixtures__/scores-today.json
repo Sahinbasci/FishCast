@@ -3,7 +3,7 @@
   "spotId": "tarabya",
   "spotName": "Tarabya",
   "regionId": "avrupa",
-  "overallScore": 75,
+  "overallScore": 79,
   "noGo": {
    "isNoGo": false,
    "reasonsTR": []
@@ -23,21 +23,21 @@
   },
   "topSpecies": [
    {
+    "speciesId": "mirmir",
+    "speciesNameTR": "Mırmır",
+    "score0to100": 86,
+    "mode": "chasing"
+   },
+   {
+    "speciesId": "karagoz",
+    "speciesNameTR": "Karagöz",
+    "score0to100": 76,
+    "mode": "chasing"
+   },
+   {
     "speciesId": "cinekop",
     "speciesNameTR": "Çinekop",
-    "score0to100": 88,
-    "mode": "selective"
-   },
-   {
-    "speciesId": "sarikanat",
-    "speciesNameTR": "Sarıkanat",
-    "score0to100": 88,
-    "mode": "selective"
-   },
-   {
-    "speciesId": "istavrit",
-    "speciesNameTR": "İstavrit",
-    "score0to100": 81,
+    "score0to100": 75,
     "mode": "chasing"
    }
   ]
@@ -46,7 +46,7 @@
   "spotId": "emirgan",
   "spotName": "Emirgan",
   "regionId": "avrupa",
-  "overallScore": 75,
+  "overallScore": 84,
   "noGo": {
    "isNoGo": false,
    "reasonsTR": []
@@ -66,20 +66,20 @@
   },
   "topSpecies": [
    {
-    "speciesId": "cinekop",
-    "speciesNameTR": "Çinekop",
+    "speciesId": "karagoz",
+    "speciesNameTR": "Karagöz",
     "score0to100": 88,
-    "mode": "selective"
+    "mode": "chasing"
    },
    {
     "speciesId": "sarikanat",
     "speciesNameTR": "Sarıkanat",
-    "score0to100": 88,
-    "mode": "selective"
+    "score0to100": 82,
+    "mode": "chasing"
    },
    {
-    "speciesId": "istavrit",
-    "speciesNameTR": "İstavrit",
+    "speciesId": "cinekop",
+    "speciesNameTR": "Çinekop",
     "score0to100": 81,
     "mode": "chasing"
    }
@@ -89,7 +89,7 @@
   "spotId": "asiyan",
   "spotName": "Aşiyan",
   "regionId": "avrupa",
-  "overallScore": 75,
+  "overallScore": 84,
   "noGo": {
    "isNoGo": false,
    "reasonsTR": []
@@ -109,21 +109,21 @@
   },
   "topSpecies": [
    {
-    "speciesId": "cinekop",
-    "speciesNameTR": "Çinekop",
-    "score0to100": 88,
-    "mode": "selective"
+    "speciesId": "karagoz",
+    "speciesNameTR": "Karagöz",
+    "score0to100": 90,
+    "mode": "chasing"
    },
    {
     "speciesId": "sarikanat",
     "speciesNameTR": "Sarıkanat",
-    "score0to100": 88,
-    "mode": "selective"
+    "score0to100": 82,
+    "mode": "chasing"
    },
    {
-    "speciesId": "istavrit",
-    "speciesNameTR": "İstavrit",
-    "score0to100": 81,
+    "speciesId": "cinekop",
+    "speciesNameTR": "Çinekop",
+    "score0to100": 80,
     "mode": "chasing"
    }
   ]
@@ -132,7 +132,7 @@
   "spotId": "bebek",
   "spotName": "Bebek",
   "regionId": "avrupa",
-  "overallScore": 75,
+  "overallScore": 84,
   "noGo": {
    "isNoGo": false,
    "reasonsTR": []
@@ -152,20 +152,20 @@
   },
   "topSpecies": [
    {
+    "speciesId": "karagoz",
+    "speciesNameTR": "Karagöz",
+    "score0to100": 88,
+    "mode": "chasing"
+   },
+   {
     "speciesId": "cinekop",
     "speciesNameTR": "Çinekop",
-    "score0to100": 88,
-    "mode": "selective"
+    "score0to100": 82,
+    "mode": "chasing"
    },
    {
     "speciesId": "sarikanat",
     "speciesNameTR": "Sarıkanat",
-    "score0to100": 88,
-    "mode": "selective"
-   },
-   {
-    "speciesId": "istavrit",
-    "speciesNameTR": "İstavrit",
     "score0to100": 81,
     "mode": "chasing"
    }
@@ -175,7 +175,7 @@
   "spotId": "arnavutkoy",
   "spotName": "Arnavutköy",
   "regionId": "avrupa",
-  "overallScore": 75,
+  "overallScore": 85,
   "noGo": {
    "isNoGo": false,
    "reasonsTR": []
@@ -195,21 +195,21 @@
   },
   "topSpecies": [
    {
-    "speciesId": "cinekop",
-    "speciesNameTR": "Çinekop",
-    "score0to100": 88,
-    "mode": "selective"
+    "speciesId": "karagoz",
+    "speciesNameTR": "Karagöz",
+    "score0to100": 86,
+    "mode": "chasing"
    },
    {
     "speciesId": "sarikanat",
     "speciesNameTR": "Sarıkanat",
-    "score0to100": 88,
-    "mode": "selective"
+    "score0to100": 85,
+    "mode": "chasing"
    },
    {
-    "speciesId": "istavrit",
-    "speciesNameTR": "İstavrit",
-    "score0to100": 81,
+    "speciesId": "cinekop",
+    "speciesNameTR": "Çinekop",
+    "score0to100": 84,
     "mode": "chasing"
    }
   ]
@@ -218,7 +218,7 @@
   "spotId": "rumeli_hisari",
   "spotName": "Rumeli Hisarı",
   "regionId": "avrupa",
-  "overallScore": 75,
+  "overallScore": 84,
   "noGo": {
    "isNoGo": false,
    "reasonsTR": []
@@ -238,21 +238,21 @@
   },
   "topSpecies": [
    {
+    "speciesId": "karagoz",
+    "speciesNameTR": "Karagöz",
+    "score0to100": 86,
+    "mode": "chasing"
+   },
+   {
     "speciesId": "cinekop",
     "speciesNameTR": "Çinekop",
-    "score0to100": 88,
-    "mode": "selective"
+    "score0to100": 83,
+    "mode": "chasing"
    },
    {
     "speciesId": "sarikanat",
     "speciesNameTR": "Sarıkanat",
-    "score0to100": 88,
-    "mode": "selective"
-   },
-   {
-    "speciesId": "istavrit",
-    "speciesNameTR": "İstavrit",
-    "score0to100": 81,
+    "score0to100": 82,
     "mode": "chasing"
    }
   ]
@@ -261,7 +261,7 @@
   "spotId": "boyacikoy",
   "spotName": "Boyacıköy",
   "regionId": "avrupa",
-  "overallScore": 75,
+  "overallScore": 79,
   "noGo": {
    "isNoGo": false,
    "reasonsTR": []
@@ -281,21 +281,21 @@
   },
   "topSpecies": [
    {
-    "speciesId": "cinekop",
-    "speciesNameTR": "Çinekop",
-    "score0to100": 88,
-    "mode": "selective"
+    "speciesId": "mirmir",
+    "speciesNameTR": "Mırmır",
+    "score0to100": 86,
+    "mode": "chasing"
+   },
+   {
+    "speciesId": "karagoz",
+    "speciesNameTR": "Karagöz",
+    "score0to100": 76,
+    "mode": "chasing"
    },
    {
     "speciesId": "sarikanat",
     "speciesNameTR": "Sarıkanat",
-    "score0to100": 88,
-    "mode": "selective"
-   },
-   {
-    "speciesId": "istavrit",
-    "speciesNameTR": "İstavrit",
-    "score0to100": 81,
+    "score0to100": 75,
     "mode": "chasing"
    }
   ]
@@ -304,7 +304,7 @@
   "spotId": "baltalimani",
   "spotName": "Baltalimanı",
   "regionId": "avrupa",
-  "overallScore": 75,
+  "overallScore": 84,
   "noGo": {
    "isNoGo": false,
    "reasonsTR": []
@@ -324,21 +324,21 @@
   },
   "topSpecies": [
    {
+    "speciesId": "karagoz",
+    "speciesNameTR": "Karagöz",
+    "score0to100": 90,
+    "mode": "chasing"
+   },
+   {
     "speciesId": "cinekop",
     "speciesNameTR": "Çinekop",
-    "score0to100": 88,
-    "mode": "selective"
+    "score0to100": 81,
+    "mode": "chasing"
    },
    {
     "speciesId": "sarikanat",
     "speciesNameTR": "Sarıkanat",
-    "score0to100": 88,
-    "mode": "selective"
-   },
-   {
-    "speciesId": "istavrit",
-    "speciesNameTR": "İstavrit",
-    "score0to100": 81,
+    "score0to100": 80,
     "mode": "chasing"
    }
   ]
@@ -347,7 +347,7 @@
   "spotId": "sarayburnu",
   "spotName": "Sarayburnu",
   "regionId": "city_belt",
-  "overallScore": 77,
+  "overallScore": 80,
   "noGo": {
    "isNoGo": false,
    "reasonsTR": []
@@ -367,22 +367,22 @@
   },
   "topSpecies": [
    {
-    "speciesId": "istavrit",
-    "speciesNameTR": "İstavrit",
-    "score0to100": 91,
-    "mode": "chasing"
-   },
-   {
     "speciesId": "cinekop",
     "speciesNameTR": "Çinekop",
-    "score0to100": 88,
-    "mode": "selective"
+    "score0to100": 82,
+    "mode": "chasing"
    },
    {
     "speciesId": "sarikanat",
     "speciesNameTR": "Sarıkanat",
-    "score0to100": 88,
-    "mode": "selective"
+    "score0to100": 82,
+    "mode": "chasing"
+   },
+   {
+    "speciesId": "karagoz",
+    "speciesNameTR": "Karagöz",
+    "score0to100": 75,
+    "mode": "chasing"
    }
   ]
  },
@@ -390,7 +390,7 @@
   "spotId": "karakoy",
   "spotName": "Karaköy",
   "regionId": "city_belt",
-  "overallScore": 77,
+  "overallScore": 78,
   "noGo": {
    "isNoGo": false,
    "reasonsTR": []
@@ -410,22 +410,22 @@
   },
   "topSpecies": [
    {
-    "speciesId": "istavrit",
-    "speciesNameTR": "İstavrit",
-    "score0to100": 91,
+    "speciesId": "mirmir",
+    "speciesNameTR": "Mırmır",
+    "score0to100": 81,
+    "mode": "chasing"
+   },
+   {
+    "speciesId": "karagoz",
+    "speciesNameTR": "Karagöz",
+    "score0to100": 78,
     "mode": "chasing"
    },
    {
     "speciesId": "cinekop",
     "speciesNameTR": "Çinekop",
-    "score0to100": 88,
-    "mode": "selective"
-   },
-   {
-    "speciesId": "sarikanat",
-    "speciesNameTR": "Sarıkanat",
-    "score0to100": 88,
-    "mode": "selective"
+    "score0to100": 76,
+    "mode": "chasing"
    }
   ]
  },
@@ -433,7 +433,7 @@
   "spotId": "eminonu",
   "spotName": "Eminönü",
   "regionId": "city_belt",
-  "overallScore": 77,
+  "overallScore": 78,
   "noGo": {
    "isNoGo": false,
    "reasonsTR": []
@@ -453,22 +453,22 @@
   },
   "topSpecies": [
    {
-    "speciesId": "istavrit",
-    "speciesNameTR": "İstavrit",
-    "score0to100": 91,
+    "speciesId": "mirmir",
+    "speciesNameTR": "Mırmır",
+    "score0to100": 81,
+    "mode": "chasing"
+   },
+   {
+    "speciesId": "karagoz",
+    "speciesNameTR": "Karagöz",
+    "score0to100": 78,
     "mode": "chasing"
    },
    {
     "speciesId": "cinekop",
     "speciesNameTR": "Çinekop",
-    "score0to100": 88,
-    "mode": "selective"
-   },
-   {
-    "speciesId": "sarikanat",
-    "speciesNameTR": "Sarıkanat",
-    "score0to100": 88,
-    "mode": "selective"
+    "score0to100": 76,
+    "mode": "chasing"
    }
   ]
  },
@@ -476,7 +476,7 @@
   "spotId": "galata",
   "spotName": "Galata Köprüsü",
   "regionId": "city_belt",
-  "overallScore": 77,
+  "overallScore": 78,
   "noGo": {
    "isNoGo": false,
    "reasonsTR": []
@@ -496,22 +496,22 @@
   },
   "topSpecies": [
    {
-    "speciesId": "istavrit",
-    "speciesNameTR": "İstavrit",
-    "score0to100": 91,
+    "speciesId": "mirmir",
+    "speciesNameTR": "Mırmır",
+    "score0to100": 79,
+    "mode": "chasing"
+   },
+   {
+    "speciesId": "karagoz",
+    "speciesNameTR": "Karagöz",
+    "score0to100": 78,
     "mode": "chasing"
    },
    {
     "speciesId": "cinekop",
     "speciesNameTR": "Çinekop",
-    "score0to100": 88,
-    "mode": "selective"
-   },
-   {
-    "speciesId": "sarikanat",
-    "speciesNameTR": "Sarıkanat",
-    "score0to100": 88,
-    "mode": "selective"
+    "score0to100": 76,
+    "mode": "chasing"
    }
   ]
  },
@@ -519,7 +519,7 @@
   "spotId": "kandilli",
   "spotName": "Kandilli-Çubuklu",
   "regionId": "anadolu",
-  "overallScore": 75,
+  "overallScore": 84,
   "noGo": {
    "isNoGo": false,
    "reasonsTR": []
@@ -539,21 +539,21 @@
   },
   "topSpecies": [
    {
-    "speciesId": "cinekop",
-    "speciesNameTR": "Çinekop",
-    "score0to100": 88,
-    "mode": "selective"
+    "speciesId": "karagoz",
+    "speciesNameTR": "Karagöz",
+    "score0to100": 86,
+    "mode": "chasing"
    },
    {
     "speciesId": "sarikanat",
     "speciesNameTR": "Sarıkanat",
-    "score0to100": 88,
-    "mode": "selective"
+    "score0to100": 84,
+    "mode": "chasing"
    },
    {
-    "speciesId": "istavrit",
-    "speciesNameTR": "İstavrit",
-    "score0to100": 81,
+    "speciesId": "cinekop",
+    "speciesNameTR": "Çinekop",
+    "score0to100": 83,
     "mode": "chasing"
    }
   ]
@@ -562,7 +562,7 @@
   "spotId": "uskudar",
   "spotName": "Üsküdar",
   "regionId": "anadolu",
-  "overallScore": 75,
+  "overallScore": 79,
   "noGo": {
    "isNoGo": false,
    "reasonsTR": []
@@ -582,21 +582,21 @@
   },
   "topSpecies": [
    {
+    "speciesId": "mirmir",
+    "speciesNameTR": "Mırmır",
+    "score0to100": 80,
+    "mode": "chasing"
+   },
+   {
+    "speciesId": "karagoz",
+    "speciesNameTR": "Karagöz",
+    "score0to100": 79,
+    "mode": "chasing"
+   },
+   {
     "speciesId": "cinekop",
     "speciesNameTR": "Çinekop",
-    "score0to100": 88,
-    "mode": "selective"
-   },
-   {
-    "speciesId": "sarikanat",
-    "speciesNameTR": "Sarıkanat",
-    "score0to100": 88,
-    "mode": "selective"
-   },
-   {
-    "speciesId": "istavrit",
-    "speciesNameTR": "İstavrit",
-    "score0to100": 81,
+    "score0to100": 78,
     "mode": "chasing"
    }
   ]
@@ -605,7 +605,7 @@
   "spotId": "beykoz",
   "spotName": "Beykoz",
   "regionId": "anadolu",
-  "overallScore": 75,
+  "overallScore": 84,
   "noGo": {
    "isNoGo": false,
    "reasonsTR": []
@@ -625,21 +625,21 @@
   },
   "topSpecies": [
    {
+    "speciesId": "karagoz",
+    "speciesNameTR": "Karagöz",
+    "score0to100": 91,
+    "mode": "chasing"
+   },
+   {
     "speciesId": "cinekop",
     "speciesNameTR": "Çinekop",
-    "score0to100": 88,
-    "mode": "selective"
+    "score0to100": 80,
+    "mode": "chasing"
    },
    {
     "speciesId": "sarikanat",
     "speciesNameTR": "Sarıkanat",
-    "score0to100": 88,
-    "mode": "selective"
-   },
-   {
-    "speciesId": "istavrit",
-    "speciesNameTR": "İstavrit",
-    "score0to100": 81,
+    "score0to100": 80,
     "mode": "chasing"
    }
   ]
@@ -648,7 +648,7 @@
   "spotId": "selvi",
   "spotName": "Selvi Noktası",
   "regionId": "anadolu",
-  "overallScore": 75,
+  "overallScore": 84,
   "noGo": {
    "isNoGo": false,
    "reasonsTR": []
@@ -668,21 +668,21 @@
   },
   "topSpecies": [
    {
-    "speciesId": "cinekop",
-    "speciesNameTR": "Çinekop",
-    "score0to100": 88,
-    "mode": "selective"
+    "speciesId": "karagoz",
+    "speciesNameTR": "Karagöz",
+    "score0to100": 86,
+    "mode": "chasing"
    },
    {
     "speciesId": "sarikanat",
     "speciesNameTR": "Sarıkanat",
-    "score0to100": 88,
-    "mode": "selective"
+    "score0to100": 84,
+    "mode": "chasing"
    },
    {
-    "speciesId": "istavrit",
-    "speciesNameTR": "İstavrit",
-    "score0to100": 81,
+    "speciesId": "cinekop",
+    "speciesNameTR": "Çinekop",
+    "score0to100": 83,
     "mode": "chasing"
    }
   ]

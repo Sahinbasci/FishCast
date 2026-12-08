@@ -1,6 +1,6 @@
 # FishCast Production Runbook
 
-> API 2.1.0 · contract 1.6.0 · 2026-12-08 · Barındırma: **Vercel + Neon Postgres**
+> API 2.2.0 · contract 1.7.0 · 2026-12-08 · Barındırma: **Vercel + Neon Postgres**
 
 ## Adresler
 
@@ -42,10 +42,11 @@ vercel deploy --prod          # build: pyproject.toml → uv ile kurulum, Python
 
 1. `GET /api/v1/_meta` → `environment=production`, `offlineMode=false`, `databaseBackend=postgresql`, `buildSha` = son commit.
 2. `GET /api/v1/health` → `status=ok`, `database=ok`.
-3. `GET /api/v1/decision/today` → 3 bölge, `meta.contractVersion=1.6.0`, `daySummary.dataQuality=live`.
+3. `GET /api/v1/decision/today` → 3 bölge, `meta.contractVersion=1.7.0`, `daySummary.dataQuality=live`.
 4. `GET /api/v1/decision/outlook?days=3` → 3 gün × 3 dilim.
 5. `GET /api/v1/stats/community` → `periodDays=7`, 7 günlük `daily` dizisi.
 6. `GET /api/v1/internal/calculate-scores` (anahtarsız) → **403**.
+7. `GET /api/v1/scores/today` → 16 mera, `overallScore` değerleri birbirinden farklı (mera uyumu).
 
 ## Zamanlanmış iş (Vercel Cron)
 

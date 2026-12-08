@@ -25,6 +25,8 @@ from app.dependencies import (
 from app.schemas.scores import SpotScoreDetail, SpotScoreSummary
 from app.services.decision import SPECIES_NAME_TR, compute_spot_scores
 from app.services.reports import get_report_signals_map
+from app.services.scoring import compute_water_mass_proxy
+from app.services.solunar import compute_daylight
 
 router = APIRouter(prefix="/scores", tags=["Scores"])
 
@@ -46,6 +48,11 @@ async def scores_today(catalog: CatalogDep, conditions: ConditionsDep, session: 
     """Her mera için genel skor, NO-GO durumu ve öne çıkan 3 tür."""
     signals = await run_in_threadpool(get_report_signals_map, session, [s.id for s in catalog.spots])
     weather = conditions.weather.to_dict()
+    # Gün ışığı ve su kütlesi bağlamı bütün meralar için aynıdır: bir kez hesaplanır
+    daylight = compute_daylight(conditions.now)
+    water_mass = compute_water_mass_proxy(
+        conditions.weather.wind_direction_cardinal, conditions.weather.wind_speed_kmh, catalog.scoring_config
+    )
     result: list[dict[str, Any]] = []
     for spot in catalog.spots:
         scores = compute_spot_scores(
@@ -57,6 +64,8 @@ async def scores_today(catalog: CatalogDep, conditions: ConditionsDep, session: 
             report_signals=signals.get(spot.id),
             scoring_config=catalog.scoring_config,
             seasonality_config=catalog.seasonality_config,
+            daylight_data=daylight,
+            water_mass_proxy=water_mass,
         )
         result.append(
             {
@@ -123,6 +132,7 @@ async def score_spot_detail(
             "recommendedTechniques": data.get("recommendedTechniques", []),
             "avoidTechniques": data.get("avoidTechniques", []),
             "breakdown": data.get("breakdown"),
+            "spotFitReasonsTR": data.get("spotFitReasonsTR", []),
         }
         for sp_id, data in _sorted_species(result["speciesScores"])
     ]

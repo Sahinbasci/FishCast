@@ -158,6 +158,7 @@ export const ScoreBreakdown = z.object({
   seasonMultiplier: z.number(),
   seasonAdjustment: z.number().optional(), // v1.3 authoritative
   rulesBonus: z.number(),
+  spotFit: z.number().optional(), // v1.7: mera uyumu puanı (skora eklenir; − ya da +)
 });
 
 export const SpeciesScore = z.object({
@@ -172,6 +173,7 @@ export const SpeciesScore = z.object({
   recommendedTechniques: z.array(TechniqueReco),
   avoidTechniques: z.array(AvoidTechnique),
   breakdown: ScoreBreakdown.optional(),
+  spotFitReasonsTR: z.array(z.string()).optional(), // v1.7: mera uyumunun gerekçeleri
 });
 
 export const ActiveRule = z.object({

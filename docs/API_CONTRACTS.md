@@ -1,6 +1,6 @@
 # API_CONTRACTS.md — FishCast API
 
-> Contract Version: 1.6.0 | API 2.1.0 | 2026-12-08
+> Contract Version: 1.7.0 | API 2.2.0 | 2026-12-08
 >
 > Canlı, her zaman güncel şema: `GET /openapi.json` · Swagger: `/docs` · ReDoc: `/redoc`
 
@@ -11,6 +11,16 @@
 - Misafir modu: `X-Guest-Id: <id>` ve isteğe bağlı `X-Guest-Name: <url-encoded ad>`
 - Her yanıtta: `X-Request-ID`, `X-Process-Time-Ms`, uç tipine göre `Cache-Control`, güvenlik başlıkları
   (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`)
+
+## v1.7.0 değişiklikleri (API 2.2.0)
+Yalnızca **ekleme** yönlüdür; 1.6.0 istemcileri değişiklik gerektirmez. Skor **değerleri** değişir.
+- **Mera uyumu:** `speciesScores[].breakdown.spotFit` (tam sayı, −8..+8) ve `speciesScores[].spotFitReasonsTR`
+  (en çok 4 gerekçe; puan 0 ise boş dizi). Puan tür skoruna eklenir. Ayrıntı: `SCORING_ENGINE.md § Mera Uyumu`.
+- **`overallScore` anlamı:** sezonu açık türlerden en yüksek skorlu ilk **3** türün ortalaması
+  (eskiden bütün türlerin ortalaması). Alanın tipi ve aralığı (0–100 tam sayı) aynıdır.
+- **`whyTR`:** hedef türlerden biri merada ortalamanın üstündeyse `"<Tür> için uygun mera: <neden>, <neden>"` satırı gelir.
+- **Tutarlılık:** aynı mera ve türün skoru `/decision/today` ile `/scores/spot/{spotId}` arasında aynıdır
+  (skor uçları artık aynı gün ışığı ve su kütlesi bağlamını kullanır).
 
 ## v1.6.0 değişiklikleri (API 2.1.0)
 Yalnızca **ekleme** yönlüdür; 1.5.0 istemcileri değişiklik gerektirmez.
@@ -246,11 +256,23 @@ Bu kural burada TEK YERDE tanımlıdır. Diğer dosyalar buraya referans verir.
 
 ### 3. GET `/scores/today` — Public
 Harita pini için tüm mera özetleri. (Schema unchanged from v1.1, `mode` field added per species.)
+v1.7.0: `overallScore` en iyi 3 türün ortalamasıdır ve mera uyumu sayesinde sakin havada da meradan meraya değişir.
 
 ### 4. GET `/scores/spot/{spotId}` — Public
 Detay skoru. speciesScores as ARRAY (see § MAP vs ARRAY Transform above).
 
 **Query params:** `traceLevel` (`"none"|"minimal"|"full"`, default `"none"`) — controls trace detail in response.
+
+`speciesScores` öğesi (v1.7.0, kısaltılmış):
+```json
+{"speciesId":"cinekop","speciesNameTR":"Çinekop","score0to100":82,"mode":"chasing",
+ "breakdown":{"pressure":1.0,"wind":0.9,"seaTemp":0.45,"solunar":0.3,"time":0.6,
+              "seasonAdjustment":12.0,"seasonMultiplier":1.0,"rulesBonus":0.0,"spotFit":2},
+ "spotFitReasonsTR":["Bu meranın ana türlerinden","Güçlü akıntı","Pelajik geçiş hattı"]}
+```
+- `score0to100 = clamp(0, 100, round(ağırlıklı_toplam × 100 + seasonAdjustment) + rulesBonus + spotFit)`.
+- `spotFit` türün İstanbul ortalamasına göre **göreli** puandır: artı, meranın o tür için ortalamadan iyi olduğunu söyler.
+- `spotFitReasonsTR` puanın yönünü açıklar (artı puanda olumlu, eksi puanda olumsuz özellikler).
 
 ### 5. GET `/spots` — Public
 ### 6. POST `/reports` — Auth (photoUrl only, no base64)
@@ -575,6 +597,7 @@ export const ScoreBreakdown = z.object({
   seasonMultiplier: z.number(),  // DEPRECATED v1.3: always 1.0
   seasonAdjustment: z.number().optional(),  // NEW v1.3: additive int
   rulesBonus: z.number(),
+  spotFit: z.number().optional(),  // NEW v1.7: mera uyumu puanı (−8..+8)
 });
 
 export const SpeciesScore = z.object({
@@ -585,6 +608,7 @@ export const SpeciesScore = z.object({
   recommendedTechniques: z.array(TechniqueReco),
   avoidTechniques: z.array(AvoidTechnique),
   breakdown: ScoreBreakdown.optional(),
+  spotFitReasonsTR: z.array(z.string()).optional(),  // NEW v1.7
 });
 
 export const ReportRequest = z.object({

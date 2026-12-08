@@ -1,6 +1,6 @@
 # ARCHITECTURE.md — FishCast Teknik Mimari
 
-> Contract Version: 1.6.0 | API 2.1.0 | 2026-12-08
+> Contract Version: 1.7.0 | API 2.2.0 | 2026-12-08
 
 ## Sistem Diagramı
 ```
@@ -29,7 +29,7 @@
 | `app/dependencies.py` | Tipli `Annotated` bağımlılıklar: `SessionDep`, `CatalogDep`, `CurrentUserDep`, `IdentityDep`, `ConditionsDep`, `ValidSpotDep` |
 | `app/routers/` | İnce HTTP katmanı; her uçta `response_model` |
 | `app/schemas/` | İstek/yanıt şemaları (camelCase JSON ↔ snake_case Python) |
-| `app/services/` | Skor/kural/mod motoru (saf fonksiyonlar), tahmin görünümü (`outlook.py`), rapor iş mantığı ve istatistikler, önbellek |
+| `app/services/` | Skor/kural/mod motoru ve mera uyumu (`spot_fit.py`) — saf fonksiyonlar; tahmin görünümü (`outlook.py`), rapor iş mantığı ve istatistikler, önbellek |
 | `app/models/tables.py` | SQLModel tabloları |
 | `app/migrations/` | Alembic göçleri; `app/db.py::run_migrations` açılışta `upgrade head` çalıştırır |
 | `app/catalog.py` | `app/data/*.json|yaml` açılışta yüklenir ve doğrulanır |
@@ -49,6 +49,14 @@
 4. Gün: `status` (en iyi skor ≥ 70 → `go`, tüm dilimler NO-GO → `nogo`, aksi `marginal`), `bestSlot`, gündüz saatlerinin rüzgâr/sıcaklık aralığı.
 5. `confidence0to1` gün uzaklaştıkça düşer (0.80 → 0.32); sezgisel bir göstergedir.
 6. Sonuç uygulama belleğinde 30 dk saklanır (`app.state.outlook`); hava tahmini alınamazsa **503**, deniz tahmini alınamazsa aylık ortalama ile devam edilir.
+
+### Mera uyumu (skoru meraya özgü kılan bileşen)
+Hava ve solunar bütün şehir için aynıdır; kurallar tetiklenmediğinde 16 meranın skoru eşitleniyordu.
+`app/services/spot_fit.py` kataloğun bildiği mera özelliklerini (derinlik, akıntı, zemin, pelajik geçiş,
+ana türler, rüzgâr korunağı) türün habitat tercihiyle eşleştirir ve tür skoruna −8..+8 puan ekler.
+Puan türün şehir ortalamasına göre görelidir (ortalama skor kaymaz), gerekçeleriyle birlikte döner
+(`breakdown.spotFit`, `spotFitReasonsTR`). Mera skoru en iyi üç türün ortalamasıdır. Tercihler ve
+sınırlar `scoring_config.yaml` → `spotFit` altındadır. Ayrıntı: `SCORING_ENGINE.md § Mera Uyumu`.
 
 ### İstatistikler
 - `GET /reports/user/stats` — toplamlar ve dağılımlar veritabanında hesaplanır (`COUNT`, `SUM`, `GROUP BY`).
