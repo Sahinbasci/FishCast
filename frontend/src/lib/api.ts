@@ -7,7 +7,11 @@ import { API_URL } from "./constants";
 import {
   CatchReportSchema,
   DecisionResponse,
+  FavoriteSchema,
   ReportRequest,
+  ReportUpdateSchema,
+  TokenSchema,
+  UserSchema,
   SubmitReportResponseSchema,
   SpotDetailScoreSchema,
   SpotSchema,
@@ -17,7 +21,11 @@ import {
 import type {
   CatchReportType,
   DecisionResponseType,
+  FavoriteType,
   ReportRequestType,
+  ReportUpdateType,
+  TokenType,
+  UserType,
   SpotDetailScore,
   SpotScoreSummary,
   SpotType,
@@ -43,7 +51,7 @@ function buildUrl(path: string) {
   return `${API_URL}${path}`;
 }
 
-interface IdentityHeaders {
+export interface IdentityHeaders {
   token?: string | null;
   guestId?: string | null;
   guestName?: string | null;
@@ -83,11 +91,7 @@ async function parseResponseBody<T>(response: Response, schema: ZodType<T>): Pro
   return parsed.data;
 }
 
-async function fetchJSON<T>(
-  path: string,
-  schema: ZodType<T>,
-  init?: RequestInit,
-): Promise<T> {
+async function request(path: string, init?: RequestInit): Promise<Response> {
   let response: Response;
   try {
     response = await fetch(buildUrl(path), {
@@ -116,8 +120,30 @@ async function fetchJSON<T>(
     }
     throw new ApiError(detail, "http", response.status);
   }
+  return response;
+}
 
+async function fetchJSON<T>(
+  path: string,
+  schema: ZodType<T>,
+  init?: RequestInit,
+): Promise<T> {
+  const response = await request(path, init);
   return parseResponseBody(response, schema);
+}
+
+/** Gövdesiz (204 No Content) yanıt dönen uçlar için. */
+async function fetchVoid(path: string, init?: RequestInit): Promise<void> {
+  await request(path, init);
+}
+
+function bearer(token: string): Record<string, string> {
+  return { Authorization: `Bearer ${token}` };
+}
+
+/** Oturum geçersiz/süresi dolmuş mu? (401) */
+export function isUnauthorized(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 401;
 }
 
 export function getErrorMessage(error: unknown, fallback = "Bir hata oluştu.") {
@@ -181,9 +207,16 @@ export async function submitReport(
   });
 }
 
-/** GET /reports/user */
-export async function getMyReports(identity?: IdentityHeaders): Promise<UserReportsResponseType> {
-  return fetchJSON("/reports/user", UserReportsResponseSchema, {
+/** GET /reports/user — sayfalı */
+export async function getMyReports(
+  identity?: IdentityHeaders,
+  page: { limit?: number; offset?: number } = {},
+): Promise<UserReportsResponseType> {
+  const query = new URLSearchParams({
+    limit: String(page.limit ?? 20),
+    offset: String(page.offset ?? 0),
+  });
+  return fetchJSON(`/reports/user?${query.toString()}`, UserReportsResponseSchema, {
     headers: {
       ...buildIdentityHeaders(identity),
     },
@@ -214,4 +247,98 @@ export function toReportPayload(
     ...data,
     avgSize: `${data.avgSizeCm}cm`,
   };
+}
+
+/** PATCH /reports/{id} — yalnızca gönderilen alanlar güncellenir */
+export async function updateReport(
+  id: string,
+  patch: ReportUpdateType,
+  identity: IdentityHeaders,
+): Promise<CatchReportType> {
+  return fetchJSON(`/reports/${encodeURIComponent(id)}`, CatchReportSchema, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...buildIdentityHeaders(identity) },
+    body: JSON.stringify(ReportUpdateSchema.parse(patch)),
+  });
+}
+
+/** DELETE /reports/{id} */
+export async function deleteReport(id: string, identity: IdentityHeaders): Promise<void> {
+  return fetchVoid(`/reports/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+    headers: buildIdentityHeaders(identity),
+  });
+}
+
+/** SSE canlı rapor akışı adresi */
+export function liveReportsUrl(): string {
+  return buildUrl("/reports/live");
+}
+
+// === Auth & kullanıcı (API 2.0) ===
+
+/** POST /auth/register */
+export async function registerAccount(data: {
+  email: string;
+  password: string;
+  displayName: string;
+}): Promise<UserType> {
+  return fetchJSON("/auth/register", UserSchema, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+}
+
+/** POST /auth/token — OAuth2 parola akışı (form gövdesi, username = e-posta) */
+export async function login(email: string, password: string): Promise<TokenType> {
+  const body = new URLSearchParams({ username: email.trim(), password });
+  return fetchJSON("/auth/token", TokenSchema, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: body.toString(),
+  });
+}
+
+/** GET /users/me */
+export async function getMe(token: string): Promise<UserType> {
+  return fetchJSON("/users/me", UserSchema, { headers: bearer(token) });
+}
+
+/** PATCH /users/me */
+export async function updateMe(
+  token: string,
+  patch: { displayName?: string; currentPassword?: string; newPassword?: string },
+): Promise<UserType> {
+  return fetchJSON("/users/me", UserSchema, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...bearer(token) },
+    body: JSON.stringify(patch),
+  });
+}
+
+/** DELETE /users/me — hesap ve tüm veriler */
+export async function deleteMe(token: string): Promise<void> {
+  return fetchVoid("/users/me", { method: "DELETE", headers: bearer(token) });
+}
+
+/** GET /users/me/favorites */
+export async function getFavorites(token: string): Promise<FavoriteType[]> {
+  return fetchJSON("/users/me/favorites", z.array(FavoriteSchema), { headers: bearer(token) });
+}
+
+/** PUT /users/me/favorites/{spotId} (idempotent) */
+export async function addFavorite(token: string, spotId: string): Promise<FavoriteType> {
+  return fetchJSON(`/users/me/favorites/${encodeURIComponent(spotId)}`, FavoriteSchema, {
+    method: "PUT",
+    headers: bearer(token),
+  });
+}
+
+/** DELETE /users/me/favorites/{spotId} */
+export async function removeFavorite(token: string, spotId: string): Promise<void> {
+  return fetchVoid(`/users/me/favorites/${encodeURIComponent(spotId)}`, {
+    method: "DELETE",
+    headers: bearer(token),
+  });
 }

@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import UserMenu from "@/components/UserMenu";
 import { useAuth } from "@/contexts/AuthContext";
 
 interface NavItem {
@@ -10,33 +10,24 @@ interface NavItem {
   label: string;
 }
 
+const NAV_ITEMS: NavItem[] = [
+  { href: "/", label: "Karar Masası" },
+  { href: "/spot/tarabya", label: "Mera Detayı" },
+  { href: "/catches", label: "Av Günlüğü" },
+];
+
 function isActive(pathname: string, href: string): boolean {
   if (href === "/") {
     return pathname === "/";
   }
-  return pathname.startsWith(href);
+  return pathname.startsWith(href.split("/").slice(0, 2).join("/"));
 }
 
+/** Üst gezinme çubuğu: masaüstünde sekmeler + kullanıcı menüsü, mobilde kaydırılabilir sekmeler. */
 export default function NavBar() {
-  const {
-    user,
-    guestProfile,
-    loading,
-    signInWithGoogle,
-    signOut,
-    isConfigured,
-    isGuest,
-  } = useAuth();
-  const [menuOpen, setMenuOpen] = useState(false);
+  const { user, guestProfile, isGuest } = useAuth();
   const pathname = usePathname();
-
-  const navItems: NavItem[] = [
-    { href: "/", label: "Karar Masası" },
-    { href: "/spot/tarabya", label: "Mera Detayı" },
-    { href: "/catches", label: "Av Günlüğü" },
-  ];
-
-  const displayName = user?.displayName || user?.email || guestProfile?.name || "Misafir Balıkçı";
+  const initial = (user?.displayName || guestProfile?.name || "M")[0]?.toUpperCase();
 
   return (
     <header className="nav-glass sticky top-0 z-40">
@@ -63,112 +54,55 @@ export default function NavBar() {
             </div>
           </Link>
 
+          <Link
+            href="/hesap"
+            aria-label={user ? "Hesabım" : "Giriş yap"}
+            className="ml-auto flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] py-1.5 pl-1.5 pr-3 text-sm font-semibold text-[var(--text-primary)] lg:hidden"
+          >
+            <span className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-xs font-bold">
+              {initial}
+            </span>
+            {user ? "Hesabım" : "Giriş"}
+          </Link>
+
           <div className="ml-auto hidden items-center gap-2 lg:flex">
-            <nav className="flex items-center gap-1 rounded-full border border-white/8 bg-white/[0.03] p-1">
-              {navItems.map((item) => {
-                const active = isActive(pathname, item.href);
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={`nav-tab ${active ? "nav-tab-active" : "nav-tab-inactive"}`}
-                  >
-                    {item.label}
-                  </Link>
-                );
-              })}
+            <nav aria-label="Ana gezinme" className="flex items-center gap-1 rounded-full border border-white/8 bg-white/[0.03] p-1">
+              {NAV_ITEMS.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={isActive(pathname, item.href) ? "page" : undefined}
+                  className={`nav-tab ${isActive(pathname, item.href) ? "nav-tab-active" : "nav-tab-inactive"}`}
+                >
+                  {item.label}
+                </Link>
+              ))}
             </nav>
 
-            <span className="rounded-full border border-white/10 px-3 py-2 font-[var(--font-mono)] text-[11px] uppercase tracking-[0.22em] text-[var(--text-muted)]">
-              {isGuest ? "Misafir Modu" : "Canlı Akış"}
-            </span>
+            <Link
+              href="/#canli"
+              className="flex items-center gap-2 rounded-full border border-white/10 px-3 py-2 font-[var(--font-mono)] text-[11px] uppercase tracking-[0.22em] text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
+            >
+              <span className="h-2 w-2 animate-pulse rounded-full bg-[var(--green-light)]" aria-hidden="true" />
+              {isGuest ? "Misafir · Canlı" : "Canlı Akış"}
+            </Link>
 
-            {loading ? (
-              <div className="h-11 w-11 animate-pulse rounded-full bg-white/10" />
-            ) : (
-              <div className="relative">
-                <button
-                  type="button"
-                  aria-label="Kullanıcı menüsünü aç"
-                  onClick={() => setMenuOpen((value) => !value)}
-                  className="flex items-center gap-3 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-2 text-left transition-colors hover:bg-white/[0.07]"
-                >
-                  <span className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-sm font-bold text-[var(--text-primary)]">
-                    {(displayName || "M")[0].toUpperCase()}
-                  </span>
-                  <span className="max-w-[170px] truncate text-sm font-semibold text-[var(--text-primary)]">
-                    {displayName}
-                  </span>
-                </button>
-
-                {menuOpen && (
-                  <div className="absolute right-0 top-14 w-72 rounded-[var(--radius-lg)] border border-white/10 bg-[var(--bg-panel-strong)] p-3 shadow-2xl">
-                    <div className="rounded-[var(--radius-md)] border border-white/8 bg-white/[0.03] p-3">
-                      <p className="eyebrow">Kimlik</p>
-                      <p className="mt-3 text-sm font-semibold text-[var(--text-primary)]">{displayName}</p>
-                      <p className="mt-1 text-xs text-[var(--text-muted)]">
-                        {user ? "Google hesabı bağlı" : "Misafir kimliği aktif"}
-                      </p>
-                    </div>
-
-                    <div className="mt-3 grid gap-2">
-                      <Link
-                        href="/catches"
-                        onClick={() => setMenuOpen(false)}
-                        className="rounded-[var(--radius-md)] border border-white/8 px-3 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:bg-white/[0.04]"
-                      >
-                        Av günlüğünü aç
-                      </Link>
-                      {!user && isConfigured && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            void signInWithGoogle();
-                            setMenuOpen(false);
-                          }}
-                          className="rounded-[var(--radius-md)] px-3 py-2.5 text-left text-sm font-semibold text-[var(--text-primary)]"
-                          style={{ background: "var(--gradient-ocean)" }}
-                        >
-                          Google ile bağlan
-                        </button>
-                      )}
-                      {user && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            void signOut();
-                            setMenuOpen(false);
-                          }}
-                          className="rounded-[var(--radius-md)] border border-white/8 px-3 py-2.5 text-left text-sm font-semibold text-[var(--red-light)] transition-colors hover:bg-white/[0.04]"
-                        >
-                          Çıkış yap
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
+            <UserMenu />
           </div>
         </div>
 
-        <div className="flex items-center gap-2 overflow-x-auto pb-3 lg:hidden">
-          {navItems.map((item) => {
-            const active = isActive(pathname, item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`nav-tab whitespace-nowrap ${active ? "nav-tab-active" : "nav-tab-inactive"}`}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
-          <span className="ml-auto whitespace-nowrap rounded-full border border-white/10 px-3 py-2 font-[var(--font-mono)] text-[11px] uppercase tracking-[0.22em] text-[var(--text-muted)]">
-            {isGuest ? "Misafir" : "Canlı"}
-          </span>
-        </div>
+        <nav aria-label="Mobil gezinme" className="flex items-center gap-2 overflow-x-auto pb-3 lg:hidden">
+          {NAV_ITEMS.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={isActive(pathname, item.href) ? "page" : undefined}
+              className={`nav-tab whitespace-nowrap ${isActive(pathname, item.href) ? "nav-tab-active" : "nav-tab-inactive"}`}
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
       </div>
     </header>
   );

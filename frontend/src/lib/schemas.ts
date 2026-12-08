@@ -262,6 +262,8 @@ export const ReportRequest = z.object({
   photoUrl: z.string().nullable().optional(),
 });
 
+export const IdentityType = z.enum(["user", "guest"]);
+
 export const CatchReportSchema = z.object({
   id: z.string().optional(),
   userId: z.string().optional(),
@@ -278,6 +280,7 @@ export const CatchReportSchema = z.object({
   photoUrl: z.string().nullable().optional(),
   timestamp: z.string(),
   createdAt: z.string().optional(),
+  updatedAt: z.string().nullable().optional(),
   verified: z.boolean().optional(),
 });
 
@@ -296,4 +299,48 @@ export const UserReportsResponseSchema = z.object({
   displayName: z.string().optional(),
   reports: z.array(CatchReportSchema),
   totalCount: z.number(),
+  limit: z.number().optional(),
+  offset: z.number().optional(),
+});
+
+export const ReportUpdateSchema = z.object({
+  species: SpeciesId.optional(),
+  quantity: z.number().int().min(1).max(100).optional(),
+  avgSize: z.string().regex(/^\d{1,3}cm$/).optional(),
+  technique: TechniqueId.optional(),
+  bait: z.string().max(64).nullable().optional(),
+  notes: z.string().max(500).nullable().optional(),
+});
+
+// === AUTH & USER (API 2.0) ===
+export const UserSchema = z.object({
+  id: z.number(),
+  email: z.string(),
+  displayName: z.string(),
+  createdAt: z.string(),
+});
+
+export const TokenSchema = z.object({
+  access_token: z.string(),
+  token_type: z.string(),
+  expires_in: z.number(),
+});
+
+export const FavoriteSchema = z.object({
+  spotId: z.string(),
+  spotName: z.string(),
+  regionId: z.string(),
+  createdAt: z.string(),
+});
+
+// === LIVE FEED (SSE) ===
+export const LiveReportEventSchema = z.object({
+  id: z.string(),
+  spotId: z.string(),
+  spotNameTR: z.string(),
+  species: SpeciesId,
+  quantity: z.number(),
+  avgSize: z.string(),
+  technique: TechniqueId,
+  timestamp: z.string(),
 });

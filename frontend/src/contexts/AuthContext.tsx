@@ -1,129 +1,165 @@
 "use client";
 
+/**
+ * Kimlik durumu: FishCast API'nin JWT oturumu + misafir modu.
+ *
+ * - Giriş: POST /auth/token → token localStorage'da (süresiyle) saklanır.
+ * - Açılışta token varsa GET /users/me ile doğrulanır; geçersizse oturum kapanır.
+ * - Giriş yapılmamışsa rapor gönderimi misafir kimliğiyle (X-Guest-Id) yapılır.
+ */
+
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
+  useMemo,
   useState,
   type ReactNode,
 } from "react";
 import {
-  onAuthStateChanged,
-  signInWithPopup,
-  signOut as firebaseSignOut,
-  GoogleAuthProvider,
-  type User,
-} from "firebase/auth";
-import { auth, isFirebaseConfigured } from "@/lib/firebase";
-import {
-  clearGuestProfile,
-  ensureGuestProfile,
-  readGuestProfile,
-  type GuestProfile,
-} from "@/lib/guest";
+  getMe,
+  isUnauthorized,
+  login as apiLogin,
+  registerAccount,
+  type IdentityHeaders,
+} from "@/lib/api";
+import { clearGuestProfile, ensureGuestProfile, readGuestProfile, type GuestProfile } from "@/lib/guest";
+import { clearSession, readSession, saveSession } from "@/lib/session";
+import type { UserType } from "@/lib/types";
 
 interface AuthState {
-  user: User | null;
-  guestProfile: GuestProfile | null;
+  user: UserType | null;
+  token: string | null;
   loading: boolean;
-  signInWithGoogle: () => Promise<void>;
-  signOut: () => Promise<void>;
-  getIdToken: () => Promise<string | null>;
-  activateGuestMode: (name?: string) => GuestProfile | null;
-  clearGuestMode: () => void;
+  guestProfile: GuestProfile | null;
   isGuest: boolean;
-  isConfigured: boolean;
+  /** API çağrılarına eklenecek kimlik başlıkları (kullanıcı > misafir). */
+  identity: IdentityHeaders;
+  login: (email: string, password: string) => Promise<void>;
+  register: (email: string, password: string, displayName: string) => Promise<void>;
+  logout: () => void;
+  setUser: (user: UserType) => void;
+  /** Hata 401 ise oturumu kapatır ve true döner (çağıran kendi mesajını gösterebilir). */
+  handleAuthError: (error: unknown) => boolean;
+  activateGuestMode: (name?: string) => GuestProfile;
+  clearGuestMode: () => void;
 }
 
-const AuthContext = createContext<AuthState>({
-  user: null,
-  guestProfile: null,
-  loading: true,
-  signInWithGoogle: async () => {},
-  signOut: async () => {},
-  getIdToken: async () => null,
-  activateGuestMode: () => null,
-  clearGuestMode: () => {},
-  isGuest: false,
-  isConfigured: false,
-});
+const AuthContext = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(Boolean(auth));
+  const [user, setUser] = useState<UserType | null>(null);
+  const [token, setToken] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
   const [guestProfile, setGuestProfile] = useState<GuestProfile | null>(null);
 
-  useEffect(() => {
-    const nextProfile = readGuestProfile() ?? ensureGuestProfile();
-    const timerId = window.setTimeout(() => {
-      setGuestProfile(nextProfile);
-    }, 0);
+  const logout = useCallback(() => {
+    clearSession();
+    setToken(null);
+    setUser(null);
+  }, []);
 
+  // Açılış: misafir profili + kayıtlı oturumun doğrulanması (yalnızca tarayıcıda)
+  useEffect(() => {
+    let cancelled = false;
+    const session = readSession();
+    const guest = readGuestProfile() ?? ensureGuestProfile();
+
+    async function restore() {
+      if (!session) {
+        return;
+      }
+      try {
+        const me = await getMe(session.token);
+        if (!cancelled) {
+          setToken(session.token);
+          setUser(me);
+        }
+      } catch (error) {
+        if (isUnauthorized(error)) {
+          clearSession();
+        }
+      }
+    }
+
+    void restore().finally(() => {
+      if (!cancelled) {
+        setGuestProfile(guest);
+        setLoading(false);
+      }
+    });
     return () => {
-      window.clearTimeout(timerId);
+      cancelled = true;
     };
   }, []);
 
-  useEffect(() => {
-    if (!auth) {
-      return;
-    }
-    const unsubscribe = onAuthStateChanged(auth, (u) => {
-      setUser(u);
-      setLoading(false);
-    });
-    return unsubscribe;
+  const login = useCallback(async (email: string, password: string) => {
+    const result = await apiLogin(email, password);
+    const me = await getMe(result.access_token);
+    saveSession(result.access_token, result.expires_in);
+    setToken(result.access_token);
+    setUser(me);
   }, []);
 
-  const signInWithGoogle = async () => {
-    if (!auth) return;
-    const provider = new GoogleAuthProvider();
-    await signInWithPopup(auth, provider);
-  };
+  const register = useCallback(
+    async (email: string, password: string, displayName: string) => {
+      await registerAccount({ email, password, displayName });
+      await login(email, password);
+    },
+    [login],
+  );
 
-  const signOut = async () => {
-    if (!auth) return;
-    await firebaseSignOut(auth);
-  };
+  const handleAuthError = useCallback(
+    (error: unknown) => {
+      if (token && isUnauthorized(error)) {
+        logout();
+        return true;
+      }
+      return false;
+    },
+    [logout, token],
+  );
 
-  const getIdToken = async (): Promise<string | null> => {
-    if (!user) return null;
-    return user.getIdToken();
-  };
-
-  const activateGuestMode = (name?: string) => {
+  const activateGuestMode = useCallback((name?: string) => {
     const profile = ensureGuestProfile(name);
     setGuestProfile(profile);
     return profile;
-  };
+  }, []);
 
-  const clearGuestMode = () => {
+  const clearGuestMode = useCallback(() => {
     clearGuestProfile();
     setGuestProfile(null);
-  };
+  }, []);
 
-  const isGuest = !user && Boolean(guestProfile);
+  const value = useMemo<AuthState>(() => {
+    const identity: IdentityHeaders = token
+      ? { token }
+      : { guestId: guestProfile?.id, guestName: guestProfile?.name };
+    return {
+      user,
+      token,
+      loading,
+      guestProfile,
+      isGuest: !user && Boolean(guestProfile),
+      identity,
+      login,
+      register,
+      logout,
+      setUser,
+      handleAuthError,
+      activateGuestMode,
+      clearGuestMode,
+    };
+  }, [user, token, loading, guestProfile, login, register, logout, handleAuthError, activateGuestMode, clearGuestMode]);
 
-  return (
-    <AuthContext.Provider
-      value={{
-        user,
-        guestProfile,
-        loading,
-        signInWithGoogle,
-        signOut,
-        getIdToken,
-        activateGuestMode,
-        clearGuestMode,
-        isGuest,
-        isConfigured: isFirebaseConfigured,
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
-  );
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-export function useAuth() {
-  return useContext(AuthContext);
+export function useAuth(): AuthState {
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error("useAuth, AuthProvider içinde kullanılmalı.");
+  }
+  return context;
 }

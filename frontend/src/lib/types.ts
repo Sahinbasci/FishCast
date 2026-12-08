@@ -25,6 +25,11 @@ import {
   CatchReportSchema,
   SubmitReportResponseSchema,
   UserReportsResponseSchema,
+  ReportUpdateSchema,
+  UserSchema,
+  TokenSchema,
+  FavoriteSchema,
+  LiveReportEventSchema,
 } from "./schemas";
 
 export type DecisionResponseType = z.infer<typeof DecisionResponse>;
@@ -48,3 +53,8 @@ export type ActiveRuleType = z.infer<typeof ActiveRule>;
 export type CatchReportType = z.infer<typeof CatchReportSchema>;
 export type SubmitReportResponseType = z.infer<typeof SubmitReportResponseSchema>;
 export type UserReportsResponseType = z.infer<typeof UserReportsResponseSchema>;
+export type ReportUpdateType = z.infer<typeof ReportUpdateSchema>;
+export type UserType = z.infer<typeof UserSchema>;
+export type TokenType = z.infer<typeof TokenSchema>;
+export type FavoriteType = z.infer<typeof FavoriteSchema>;
+export type LiveReportEventType = z.infer<typeof LiveReportEventSchema>;

@@ -6,6 +6,7 @@ import BestWindows from "@/components/decision/BestWindows";
 import DaySummary from "@/components/decision/DaySummary";
 import NoGoOverlay from "@/components/decision/NoGoOverlay";
 import RegionCard from "@/components/decision/RegionCard";
+import LiveFeed from "@/components/live/LiveFeed";
 import SpotMap from "@/components/map/SpotMap";
 import InlineError from "@/components/ui/InlineError";
 import { useDecision } from "@/hooks/useDecision";
@@ -231,6 +232,8 @@ export default function HomePageClient({
           </div>
         )}
       </section>
+
+      <LiveFeed />
 
       <section>
         <div className="mb-5 flex flex-wrap items-end justify-between gap-3">

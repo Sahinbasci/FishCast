@@ -103,7 +103,7 @@ MVP: 3 hafta. Kural motoru balıkçı feedback'iyle agresif iterate edilecek.
 - `meta.contractVersion` + `meta.timezone` in Decision Output
 
 ## Tech Stack
-- **Frontend:** Next.js 14 (App Router), TypeScript, Tailwind CSS
+- **Frontend:** Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS, SWR, Zod
 - **Maps:** Leaflet.js (OpenStreetMap)
 - **Backend:** Python 3.12 + FastAPI (SQLModel, pydantic-settings, PyJWT, pwdlib/Argon2)
 - **Database:** SQLite (yerel/test) · Postgres — Neon (production)
@@ -117,7 +117,7 @@ fishcast/
 ├── frontend/src/
 │   ├── app/          # page.tsx, spot/[id]/, decision/
 │   ├── components/   # map/, score/, decision/, community/, ui/
-│   ├── lib/          # api.ts, schemas.ts, types.ts, firebase.ts, constants.ts
+│   ├── lib/          # api.ts, schemas.ts, types.ts, session.ts (JWT), guest.ts, constants.ts
 │   └── hooks/
 ├── backend/app/
 │   ├── main.py           # create_app() — lifespan, middleware, router'lar, OpenAPI
