@@ -125,3 +125,19 @@ class TestRateLimit:
             client.post("/api/v1/auth/token", data={"username": "a@example.com", "password": "yanlis-parola"})
         # Giriş sınırı dolsa da kayıt ucu etkilenmez
         assert _register(client).status_code == 201
+
+
+class TestAccountDeletion:
+    def test_delete_me_removes_user_reports_and_favorites(self, client, auth_headers):
+        client.put("/api/v1/users/me/favorites/bebek", headers=auth_headers)
+        client.post(
+            "/api/v1/reports",
+            json={"spotId": "tarabya", "species": "istavrit", "quantity": 3, "avgSize": "15cm", "technique": "lrf"},
+            headers=auth_headers,
+        )
+        assert client.delete("/api/v1/users/me", headers=auth_headers).status_code == 204
+        # Token artık geçersiz, raporlar topluluk özetinden de silindi
+        assert client.get("/api/v1/users/me", headers=auth_headers).status_code == 401
+        assert client.get("/api/v1/reports/spot/tarabya").json()["totalReports"] == 0
+        # Aynı e-postayla yeniden kayıt olunabilir
+        assert register_and_login(client)

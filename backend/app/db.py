@@ -6,6 +6,7 @@ Postgres (Neon) kullanılır. Şema `SQLModel.metadata.create_all` ile kurulur.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
@@ -13,9 +14,12 @@ from typing import Any
 
 from fastapi import Request
 from sqlalchemy import DateTime, Engine, event
+from sqlalchemy.exc import IntegrityError, ProgrammingError
 from sqlalchemy.pool import NullPool, StaticPool
 from sqlalchemy.types import TypeDecorator
 from sqlmodel import Session, SQLModel, create_engine
+
+logger = logging.getLogger(__name__)
 
 
 def utcnow() -> datetime:
@@ -70,8 +74,15 @@ def create_db_engine(database_url: str) -> Engine:
 
         return engine
 
-    # Sunucusuz ortamda (Vercel) bağlantıyı Neon'un kendi havuzlayıcısı yönetir.
-    return create_engine(database_url, poolclass=NullPool, pool_pre_ping=True)
+    # Sunucusuz ortamda (Vercel) bağlantıyı Neon'un kendi havuzlayıcısı (PgBouncer) yönetir.
+    # PgBouncer işlem (transaction) modunda sunucu taraflı hazır ifadeler güvenilir değildir;
+    # psycopg'nin otomatik "prepare" özelliği kapatılır.
+    return create_engine(
+        database_url,
+        poolclass=NullPool,
+        pool_pre_ping=True,
+        connect_args={"prepare_threshold": None},
+    )
 
 
 def init_db(engine: Engine) -> None:
@@ -79,7 +90,13 @@ def init_db(engine: Engine) -> None:
     # Tablo sınıflarının metadata'ya kaydolması için import gerekli.
     from app.models import tables  # noqa: F401
 
-    SQLModel.metadata.create_all(engine)
+    try:
+        SQLModel.metadata.create_all(engine)
+    except (ProgrammingError, IntegrityError):
+        # Sunucusuz ortamda aynı anda soğuk başlayan iki instance aynı tabloyu
+        # oluşturmaya çalışabilir; ikinci deneme mevcut tabloları görüp geçer.
+        logger.warning("Şema kurulumu yarışı algılandı, yeniden deneniyor", exc_info=True)
+        SQLModel.metadata.create_all(engine)
 
 
 def get_session(request: Request) -> Iterator[Session]:

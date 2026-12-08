@@ -1,0 +1,19 @@
+# Vercel'e yüklenmeyecek dosyalar (fonksiyon paketini küçük tutar)
+venv/
+.venv/
+.runtime/
+tests/
+scripts/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.env
+.env.*
+!.env.example
+Dockerfile
+.dockerignore
+requirements-dev.txt

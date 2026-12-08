@@ -28,6 +28,10 @@ dev = [
 [tool.fastapi]
 entrypoint = "app.main:app"
 
+# Vercel Python çalışma zamanı giriş noktası
+[tool.vercel]
+entrypoint = "app.main:app"
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"

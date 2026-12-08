@@ -9,7 +9,7 @@ from app.core.errors import RESPONSES_401, RESPONSES_404, ErrorResponse
 from app.core.security import hash_password, verify_password
 from app.db import utcnow
 from app.dependencies import CatalogDep, CurrentUserDep, SessionDep, ValidSpotDep
-from app.models.tables import FavoriteSpot, User
+from app.models.tables import CatchReport, FavoriteSpot, User
 from app.schemas.auth import FavoriteOut, UserPublic, UserUpdate
 
 router = APIRouter(prefix="/users/me", tags=["Users"], responses=RESPONSES_401)
@@ -40,6 +40,20 @@ def update_me(data: UserUpdate, user: CurrentUserDep, session: SessionDep) -> Us
     session.refresh(user)
     return user
 
+
+
+@router.delete("", status_code=status.HTTP_204_NO_CONTENT, summary="Hesabımı sil")
+def delete_me(user: CurrentUserDep, session: SessionDep) -> None:
+    """Hesabı, favorileri ve kullanıcının tüm av raporlarını kalıcı olarak siler."""
+    reports = session.exec(
+        select(CatchReport).where(
+            col(CatchReport.identity_type) == "user", col(CatchReport.owner_id) == str(user.id)
+        )
+    ).all()
+    for report in reports:
+        session.delete(report)
+    session.delete(user)
+    session.commit()
 
 def _favorite_out(favorite: FavoriteSpot, catalog: CatalogDep) -> FavoriteOut:
     spot = catalog.get_spot(favorite.spot_id)

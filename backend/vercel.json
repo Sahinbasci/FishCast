@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "fastapi",
+  "regions": [
+    "fra1"
+  ],
+  "crons": [
+    {
+      "path": "/api/v1/internal/calculate-scores",
+      "schedule": "0 3 * * *"
+    }
+  ]
+}

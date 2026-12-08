@@ -108,7 +108,7 @@ MVP: 3 hafta. Kural motoru balıkçı feedback'iyle agresif iterate edilecek.
 - **Backend:** Python 3.12 + FastAPI (SQLModel, pydantic-settings, PyJWT, pwdlib/Argon2)
 - **Database:** SQLite (yerel/test) · Postgres — Neon (production)
 - **Auth:** OAuth2 parola akışı + JWT (backend); misafir modu
-- **Hosting:** Vercel (frontend + API, 2. adım)
+- **Hosting:** Vercel — frontend `fish-cast.vercel.app`, API `fishcast-api.vercel.app` (Frankfurt) + Neon Postgres
 - **Data:** Open-Meteo (hava), Stormglass (su sıcaklığı/dalga), custom solunar (ephem)
 
 ## Proje Yapısı

@@ -82,7 +82,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         logger.info("FishCast API başlatılıyor (ortam: %s)...", settings.environment)
         app.state.catalog = load_catalog()
         app.state.engine = create_db_engine(settings.database_url)
-        init_db(app.state.engine)
+        if settings.database_url_unpooled:
+            # Şema kurulumu doğrudan (havuzsuz) bağlantıyla yapılır (Neon önerisi).
+            schema_engine = create_db_engine(settings.database_url_unpooled)
+            init_db(schema_engine)
+            schema_engine.dispose()
+        else:
+            init_db(app.state.engine)
         app.state.rate_limit_store = RateLimitStore()
         if settings.offline_mode:
             logger.warning("OFFLINE_MODE açık — harici veri kaynakları çağrılmayacak.")

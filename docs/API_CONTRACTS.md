@@ -6,7 +6,7 @@
 
 ## Base
 - Dev: `http://localhost:8000/api/v1`
-- Prod: Vercel (2. adımda kesinleşecek)
+- Prod: `https://fishcast-api.vercel.app/api/v1` (Vercel, Frankfurt) · Swagger: https://fishcast-api.vercel.app/docs
 - Auth: `Authorization: Bearer <access_token>` — `POST /auth/token` ile alınan JWT (Firebase kaldırıldı)
 - Misafir modu: `X-Guest-Id: <id>` ve isteğe bağlı `X-Guest-Name: <url-encoded ad>`
 - Her yanıtta: `X-Request-ID`, `X-Process-Time-Ms`, uç tipine göre `Cache-Control`
@@ -349,6 +349,7 @@ Deploy workflow asserts `offlineMode==false` and `allowTraceFull==false` after e
 | `POST /auth/token` | Form (`application/x-www-form-urlencoded`): `username`=e-posta, `password` → `{"access_token","token_type":"bearer","expires_in"}`. Hatalı giriş **401** (e-postanın kayıtlı olup olmadığı sızdırılmaz). 10 istek/dk. |
 | `GET /users/me` | Profil. |
 | `PATCH /users/me` | `{"displayName"?, "currentPassword"?, "newPassword"?}` — parola değişikliği mevcut parolayı ister (**400**). |
+| `DELETE /users/me` | **204** — hesap, favoriler ve kullanıcının tüm raporları kalıcı silinir. |
 
 ### 13. Favori meralar (v1.5.0, giriş gerekir)
 | Uç | Açıklama |

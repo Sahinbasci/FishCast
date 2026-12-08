@@ -171,3 +171,30 @@ class TestContractIntegrity:
 
     def test_invalid_trace_level_422(self, client):
         assert client.get("/api/v1/decision/today?traceLevel=verbose").status_code == 422
+
+
+class TestDeploymentSettings:
+    def test_cron_secret_is_accepted_as_internal_secret(self, monkeypatch):
+        monkeypatch.delenv("INTERNAL_SECRET", raising=False)
+        monkeypatch.setenv("CRON_SECRET", "vercel-cron-secret-123456")
+        s = Settings(_env_file=None)
+        assert s.internal_secret is not None
+        assert s.internal_secret.get_secret_value() == "vercel-cron-secret-123456"
+
+    def test_vercel_commit_sha_used_as_build_sha(self, monkeypatch):
+        monkeypatch.delenv("GIT_SHA", raising=False)
+        monkeypatch.setenv("VERCEL_GIT_COMMIT_SHA", "abc123")
+        assert Settings(_env_file=None).git_sha == "abc123"
+
+    def test_neon_unpooled_url_read_and_normalized(self, monkeypatch):
+        monkeypatch.setenv("DATABASE_URL_UNPOOLED", "postgres://u:p@direct/db?sslmode=require")
+        s = Settings(_env_file=None)
+        assert s.database_url_unpooled == "postgresql+psycopg://u:p@direct/db?sslmode=require"
+
+    def test_schema_created_through_unpooled_engine(self, make_client, tmp_path):
+        db = tmp_path / "pooled.db"
+        client = make_client(database_url=f"sqlite:///{db}", database_url_unpooled=f"sqlite:///{db}")
+        assert client.get("/api/v1/health").json()["database"] == "ok"
+        assert client.post("/api/v1/reports", json={
+            "spotId": "bebek", "species": "istavrit", "quantity": 1, "avgSize": "12cm", "technique": "lrf",
+        }, headers={"X-Guest-Id": "g1"}).status_code == 201

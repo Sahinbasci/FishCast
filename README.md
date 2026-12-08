@@ -78,5 +78,13 @@ Skor motoru: [docs/SCORING_ENGINE.md](docs/SCORING_ENGINE.md) · Proje kurallar�
 
 ## Deploy
 
-- **Frontend:** Vercel — https://fish-cast.vercel.app
-- **Backend:** Vercel + Neon Postgres (taşınıyor). Docker imajı ([backend/Dockerfile](backend/Dockerfile)) her bulut ortamında `fastapi run` ile çalışır.
+| | Canlı adres |
+|---|---|
+| Uygulama | https://fish-cast.vercel.app |
+| API | https://fishcast-api.vercel.app/api/v1 |
+| API dokümantasyonu (Swagger) | https://fishcast-api.vercel.app/docs |
+
+- **Backend:** Vercel (FastAPI, Python 3.12, Frankfurt) + **Neon Postgres**. Günlük karar arşivi Vercel Cron ile.
+  Ayrıntılar ve deploy adımları: [docs/RUNBOOK_PROD.md](docs/RUNBOOK_PROD.md).
+- **Frontend:** Vercel (Next.js), GitHub `main` dalından otomatik deploy.
+- Docker imajı ([backend/Dockerfile](backend/Dockerfile)) başka bir bulutta `fastapi run` ile çalışır.

@@ -13,7 +13,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Literal
 
-from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 logger = logging.getLogger(__name__)
@@ -51,7 +51,12 @@ class Settings(BaseSettings):
     # --- Veritabanı ---
     database_url: str = Field(
         default=DEFAULT_SQLITE_URL,
-        description="SQLAlchemy bağlantı adresi. Yerelde SQLite, production'da Postgres (Neon).",
+        description="SQLAlchemy bağlantı adresi. Yerelde SQLite, production'da Postgres (Neon, havuzlu).",
+    )
+    database_url_unpooled: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("DATABASE_URL_UNPOOLED", "database_url_unpooled"),
+        description="Şema kurulumu (DDL) için doğrudan bağlantı. Neon bunu PgBouncer'sız önerir.",
     )
 
     # --- Kimlik doğrulama (JWT) ---
@@ -74,8 +79,15 @@ class Settings(BaseSettings):
     offline_mode: bool = False
 
     # --- Operasyon ---
-    internal_secret: SecretStr | None = None
-    git_sha: str = "unknown"
+    internal_secret: SecretStr | None = Field(
+        default=None,
+        # Vercel Cron, CRON_SECRET'i `Authorization: Bearer` olarak gönderir.
+        validation_alias=AliasChoices("INTERNAL_SECRET", "CRON_SECRET", "internal_secret"),
+    )
+    git_sha: str = Field(
+        default="unknown",
+        validation_alias=AliasChoices("GIT_SHA", "VERCEL_GIT_COMMIT_SHA", "git_sha"),
+    )
     rate_limit_enabled: bool = True
     trust_proxy_headers: bool = False
 
@@ -93,10 +105,12 @@ class Settings(BaseSettings):
             return [origin.strip() for origin in value.split(",") if origin.strip()]
         return value
 
-    @field_validator("database_url")
+    @field_validator("database_url", "database_url_unpooled")
     @classmethod
-    def _normalize_database_url(cls, value: str) -> str:
+    def _normalize_database_url(cls, value: str | None) -> str | None:
         """Neon/Heroku tarzı `postgres://` adreslerini psycopg sürücüsüne çevirir."""
+        if value is None:
+            return None
         if value.startswith("postgres://"):
             value = "postgresql://" + value.removeprefix("postgres://")
         if value.startswith("postgresql://"):
