@@ -23,7 +23,14 @@ birleştirir; 16 mera × 6 tür için skor üretir ve şu soruyu yanıtlar:
 | Hız sınırı (sınıf tabanlı bağımlılık) | [backend/app/core/ratelimit.py](backend/app/core/ratelimit.py) |
 | Saf ASGI middleware (istek kimliği, Cache-Control) | [backend/app/core/middleware.py](backend/app/core/middleware.py) |
 | Özel hata yakalayıcılar (Türkçe, tutarlı) | [backend/app/core/errors.py](backend/app/core/errors.py) |
-| Testler (`TestClient`, `dependency_overrides` tarzı izolasyon) | [backend/tests/](backend/tests/) — 272 test, %91 kapsam |
+| Testler (her test kendi uygulaması + bellek içi DB) | [backend/tests/](backend/tests/) — 277 test, %91 kapsam |
+
+## Frontend'de neler var?
+
+- **Hesap:** `/hesap` — kayıt/giriş (JWT), profil, parola değişikliği, favori meralar, hesap silme. Giriş yapmadan misafir modu.
+- **Karar masası:** günün kararı, verimli pencereler, bölge kartları, harita ve **SSE ile canlı topluluk akışı**.
+- **Av günlüğü:** `/catches` — raporları düzenleme, silme, sayfalı yükleme.
+- Next.js 16 · React 19 · SWR · Zod ile çalışma zamanında sözleşme doğrulaması · 20 Jest testi.
 
 ## Hızlı başlangıç
 
