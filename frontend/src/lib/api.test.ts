@@ -116,7 +116,7 @@ describe("api client", () => {
     jest.spyOn(global, "fetch").mockResolvedValue(mockJsonResponse({ nope: true }));
 
     await expect(getDecision()).rejects.toEqual(
-      expect.objectContaining<ApiError>({
+      expect.objectContaining<Partial<ApiError>>({
         kind: "contract",
       }),
     );
