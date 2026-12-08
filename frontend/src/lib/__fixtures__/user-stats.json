@@ -1,0 +1,30 @@
+{
+ "totalReports": 2,
+ "totalFish": 16,
+ "activeDays": 1,
+ "largestAvgSizeCm": 21,
+ "firstReportAt": "2026-12-08T15:22:49.303904Z",
+ "lastReportAt": "2026-12-08T15:22:49.307098Z",
+ "speciesCounts": {
+  "cinekop": 4,
+  "istavrit": 12
+ },
+ "techniqueCounts": {
+  "lrf": 1,
+  "yemli_dip": 1
+ },
+ "topSpots": [
+  {
+   "spotId": "bebek",
+   "spotNameTR": "Bebek",
+   "reports": 1,
+   "fish": 12
+  },
+  {
+   "spotId": "tarabya",
+   "spotNameTR": "Tarabya",
+   "reports": 1,
+   "fish": 4
+  }
+ ]
+}

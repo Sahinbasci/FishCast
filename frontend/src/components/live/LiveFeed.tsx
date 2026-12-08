@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useSWRConfig } from "swr";
 import { useLiveReports, type LiveStatus } from "@/hooks/useLiveReports";
 import { SPECIES_NAMES_TR, TECHNIQUE_NAMES_TR } from "@/lib/constants";
 
@@ -40,13 +41,22 @@ export default function LiveFeed() {
     return () => window.clearTimeout(timer);
   }, []);
 
+  // Akışa yeni rapor düştüğünde haftalık topluluk özetini de tazele
+  const { mutate } = useSWRConfig();
+  const newestId = events[0]?.id;
+  useEffect(() => {
+    if (newestId) {
+      void mutate((key) => Array.isArray(key) && key[0] === "stats/community");
+    }
+  }, [newestId, mutate]);
+
   const badge = STATUS_LABEL[status];
 
   return (
-    <section id="canli" className="card scroll-mt-28 p-6">
+    <div className="card p-6">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="eyebrow">Topluluk</p>
+          <p className="eyebrow">Şu anda</p>
           <h2 className="mt-2 text-2xl font-bold tracking-[-0.05em] text-[var(--text-primary)]">Canlı akış</h2>
         </div>
         <span className="flex items-center gap-2 font-[var(--font-mono)] text-[11px] uppercase tracking-[0.22em]" style={{ color: badge.color }}>
@@ -58,8 +68,8 @@ export default function LiveFeed() {
       {events.length === 0 ? (
         <p className="rounded-[var(--radius-lg)] border border-dashed border-white/10 p-6 text-center text-sm leading-6 text-[var(--text-muted)]">
           Son saatlerde rapor yok. Sahadaysan ilk sinyali sen ver —{" "}
-          <Link href="/spot/tarabya" className="text-[var(--blue-light)] hover:text-[var(--blue-bright)]">
-            mera sayfasından rapor bırak
+          <Link href="/spots" className="text-[var(--blue-light)] hover:text-[var(--blue-bright)]">
+            bir mera seç ve rapor bırak
           </Link>
           .
         </p>
@@ -86,6 +96,6 @@ export default function LiveFeed() {
           ))}
         </ul>
       )}
-    </section>
+    </div>
   );
 }

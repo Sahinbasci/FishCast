@@ -99,7 +99,10 @@ export default function SpotDetail({ spot }: SpotDetailProps) {
 
             <div className="mt-5 flex flex-wrap gap-2">
               <Badge label={REGION_NAMES_TR[spot.regionId] || spot.regionId} color="#7ca4c6" />
-              <Badge label={spot.shore === "european" ? "Avrupa Yakası" : "Anadolu Yakası"} color="#68b8b0" />
+              {/* Bölge adı yakayı zaten söylüyorsa (Avrupa/Anadolu Yakası) aynı rozeti iki kez gösterme */}
+              {spot.regionId === "city_belt" && (
+                <Badge label={spot.shore === "european" ? "Avrupa Yakası" : "Anadolu Yakası"} color="#68b8b0" />
+              )}
               <Badge label={`Kalabalık: ${CROWD_TR[spot.urbanCrowdRisk] || spot.urbanCrowdRisk}`} color="#d2b07a" />
               <Badge label={`Derinlik: ${DEPTH_TR[spot.depth] || spot.depth}`} color="#6fb37f" />
             </div>

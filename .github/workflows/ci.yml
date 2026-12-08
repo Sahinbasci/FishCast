@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, "feat/**", "fix/**", "docs/**"]
   pull_request:
     branches: [main]
 
@@ -12,6 +12,23 @@ jobs:
     defaults:
       run:
         working-directory: backend
+
+    # Production Postgres kullanır; migration'lar ve SQL sorguları burada gerçek
+    # Postgres üzerinde de sınanır (tests/test_migrations.py::TestPostgres).
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_POSTGRES_URL: postgresql+psycopg://postgres:postgres@localhost:5432/postgres
 
     steps:
       - uses: actions/checkout@v4
@@ -42,8 +59,11 @@ jobs:
       - name: Type check with mypy
         run: mypy app
 
-      - name: Run unit tests with coverage
-        run: python -m pytest tests/ -v --tb=short --cov=app --cov-report=term-missing --cov-fail-under=85
+      - name: Run tests with coverage (SQLite + Postgres)
+        run: python -m pytest tests/ -v --tb=short -rs --cov=app --cov-report=term-missing --cov-fail-under=85
+
+      - name: Postgres tests must not be skipped
+        run: python -m pytest tests/test_migrations.py -q -rs | tee /tmp/pg.txt && ! grep -q "skipped" /tmp/pg.txt
 
       - name: Run smoke test (offline)
         run: python scripts/smoke_decision.py

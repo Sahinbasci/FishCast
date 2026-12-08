@@ -1,7 +1,8 @@
 """FishCast weather service.
 
-Open-Meteo (hava) ve Stormglass (su) verilerini toplar, normalize eder.
-Fallback: Stormglass fail → kalıcı önbellek (veritabanı) → MONTHLY_SEA_TEMP.
+Open-Meteo (hava + deniz) ve isteğe bağlı Stormglass verilerini toplar, normalize eder.
+Su verisi sırası: Stormglass (anahtar varsa) → Open-Meteo Marine (anahtarsız)
+→ kalıcı önbellek (veritabanı) → MONTHLY_SEA_TEMP.
 dataQuality derivation: live/cached/fallback.
 
 Units Table (INSTRUCTIONS.md):
@@ -79,6 +80,7 @@ async def _cache_put(key: str, data: WeatherData) -> None:
             _weather_cache.popitem(last=False)
 
 OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast"
+OPEN_METEO_MARINE_URL = "https://marine-api.open-meteo.com/v1/marine"
 STORMGLASS_URL = "https://api.stormglass.io/v2/weather/point"
 
 # SCORING_ENGINE.md § Su Sıcaklığı — aylık ortalama fallback
@@ -200,7 +202,16 @@ class WeatherData:
         wave_height_m: float | None,
         data_quality: DataQuality,
         data_issues: list[str],
+        wind_speed_kmh_min: float | None = None,
+        wind_speed_kmh_max: float | None = None,
+        air_temp_c_min: float | None = None,
+        air_temp_c_max: float | None = None,
     ):
+        # Günün gerçek tahmin aralıkları (saatlik veriden); yoksa None
+        self.wind_speed_kmh_min = wind_speed_kmh_min
+        self.wind_speed_kmh_max = wind_speed_kmh_max
+        self.air_temp_c_min = air_temp_c_min
+        self.air_temp_c_max = air_temp_c_max
         self.wind_speed_kmh = wind_speed_kmh
         self.wind_dir_deg = wind_dir_deg
         self.wind_direction_cardinal = deg_to_cardinal(wind_dir_deg)
@@ -251,9 +262,10 @@ async def fetch_open_meteo(
         "latitude": lat,
         "longitude": lng,
         "current": "temperature_2m,wind_speed_10m,wind_direction_10m,surface_pressure,cloud_cover",
-        "hourly": "surface_pressure",
+        "hourly": "surface_pressure,temperature_2m,wind_speed_10m",
         "timezone": "Europe/Istanbul",
         "forecast_days": 1,
+        "wind_speed_unit": "kmh",
     }
     try:
         async with httpx.AsyncClient(timeout=10.0) as client:
@@ -277,6 +289,9 @@ async def fetch_open_meteo(
             hourly.get("surface_pressure", [])
         )
 
+        wind_min, wind_max = _min_max(hourly.get("wind_speed_10m"))
+        temp_min, temp_max = _min_max(hourly.get("temperature_2m"))
+
         return {
             "windSpeedKmh": wind_speed_kmh,
             "windDirDeg": wind_dir_deg,
@@ -284,10 +299,63 @@ async def fetch_open_meteo(
             "pressureChange3hHpa": pressure_change_3h_hpa,
             "airTempC": air_temp_c,
             "cloudCoverPct": cloud_cover_pct,
+            "windSpeedKmhMin": wind_min,
+            "windSpeedKmhMax": wind_max,
+            "airTempCMin": temp_min,
+            "airTempCMax": temp_max,
             "status": "ok",
         }
     except Exception as e:  # noqa: BLE001 — dış API sınırı: hata → varsayılan değerler
         logger.error("Open-Meteo fetch hatası: %s", e)
+        return None
+
+
+def _min_max(values: Any) -> tuple[float | None, float | None]:
+    """Saatlik bir dizinin (None'lar hariç) en küçük ve en büyük değeri."""
+    numbers = [v for v in (values or []) if isinstance(v, (int, float))]
+    if not numbers:
+        return None, None
+    return min(numbers), max(numbers)
+
+
+# --- Open-Meteo Marine Fetch (anahtarsız) ---
+
+async def fetch_open_meteo_marine(
+    lat: float = ISTANBUL_LAT,
+    lng: float = ISTANBUL_LNG,
+) -> dict[str, Any] | None:
+    """Open-Meteo Marine API'den anlık su sıcaklığı ve dalga yüksekliği çeker.
+
+    API anahtarı gerektirmez. `cell_selection=sea` kıyıya en yakın deniz
+    hücresini seçer (Boğaz için Marmara girişi).
+
+    Returns:
+        {"seaTempC", "waveHeightM", "status"} veya None (hata / veri yok).
+    """
+    params: dict[str, str | float] = {
+        "latitude": lat,
+        "longitude": lng,
+        "current": "sea_surface_temperature,wave_height",
+        "timezone": "Europe/Istanbul",
+        "cell_selection": "sea",
+    }
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resp = await client.get(OPEN_METEO_MARINE_URL, params=params)
+            resp.raise_for_status()
+            current = resp.json().get("current", {})
+
+        sea_temp = current.get("sea_surface_temperature")
+        if not isinstance(sea_temp, (int, float)):
+            return None
+        wave_height = current.get("wave_height")
+        return {
+            "seaTempC": float(sea_temp),
+            "waveHeightM": float(wave_height) if isinstance(wave_height, (int, float)) else None,
+            "status": "ok",
+        }
+    except Exception as e:  # noqa: BLE001 — dış API sınırı: hata → önbellek/aylık ortalama
+        logger.error("Open-Meteo Marine fetch hatası: %s", e)
         return None
 
 
@@ -309,7 +377,6 @@ async def fetch_stormglass(
         Su verisi dict veya None (hata veya key yoksa).
     """
     if not api_key:
-        logger.warning("Stormglass API key yok, fallback kullanılacak")
         return None
 
     params: dict[str, str | float] = {
@@ -415,7 +482,8 @@ async def get_weather(
 
     Provider priority:
         1. Open-Meteo (hava) — fail durumunda default values
-        2. Stormglass (su) — fail -> kalici onbellek -> MONTHLY_SEA_TEMP fallback
+        2. Su: Stormglass (anahtar varsa) -> Open-Meteo Marine -> kalici onbellek
+           -> MONTHLY_SEA_TEMP fallback
 
     Args:
         stormglass_api_key: Stormglass API key (opsiyonel).
@@ -460,8 +528,10 @@ async def get_weather(
     else:
         quality_flags.append("live")
 
-    # --- Stormglass ---
+    # --- Su verisi: Stormglass (anahtar varsa) → Open-Meteo Marine (anahtarsız) ---
     sea_data = await fetch_stormglass(stormglass_api_key, lat, lng)
+    if not (sea_data and sea_data.get("seaTempC") is not None):
+        sea_data = await fetch_open_meteo_marine(lat, lng)
     sea_temp_c: float | None = None
     wave_height_m: float | None = None
 
@@ -478,7 +548,7 @@ async def get_weather(
         if cached and cached.get("seaTempC") is not None:
             sea_temp_c = cached["seaTempC"]
             wave_height_m = cached.get("waveHeightM")
-            data_issues.append("Su sıcaklığı: önbellekten geliyor (Stormglass geçici olarak erişilemez)")
+            data_issues.append("Su sıcaklığı: önbellekten geliyor (deniz verisi geçici olarak erişilemez)")
             quality_flags.append("cached")
         else:
             # MONTHLY_SEA_TEMP fallback
@@ -487,7 +557,7 @@ async def get_weather(
             wave_height_m = None
             data_issues.append(
                 f"Su sıcaklığı: aylık ortalama ({sea_temp_c:.1f}°C) kullanılıyor — "
-                "Stormglass verisi alınamadı"
+                "canlı deniz verisi alınamadı"
             )
             quality_flags.append("fallback")
 
@@ -510,6 +580,10 @@ async def get_weather(
         wave_height_m=wave_height_m,
         data_quality=data_quality,
         data_issues=data_issues,
+        wind_speed_kmh_min=meteo.get("windSpeedKmhMin"),
+        wind_speed_kmh_max=meteo.get("windSpeedKmhMax"),
+        air_temp_c_min=meteo.get("airTempCMin"),
+        air_temp_c_max=meteo.get("airTempCMax"),
     )
 
     # Store in LRU cache (bounded, thread-safe)

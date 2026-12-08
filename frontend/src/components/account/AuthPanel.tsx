@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import FormMessage from "@/components/ui/FormMessage";
+import { useToast } from "@/components/ui/Toast";
 import { inputClass, primaryButtonClass, primaryButtonStyle } from "@/components/ui/styles";
 import { useAuth } from "@/contexts/AuthContext";
 import { getErrorMessage } from "@/lib/api";
@@ -11,6 +12,7 @@ type Mode = "login" | "register";
 /** Giriş yap / hesap oluştur formu. */
 export default function AuthPanel() {
   const { login, register } = useAuth();
+  const toast = useToast();
   const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -31,8 +33,10 @@ export default function AuthPanel() {
     try {
       if (isRegister) {
         await register(email, password, displayName);
+        toast.success("Hesabın oluşturuldu. Hoş geldin!");
       } else {
         await login(email, password);
+        toast.success("Giriş yapıldı.");
       }
     } catch (err) {
       setError(getErrorMessage(err, "İşlem tamamlanamadı. Lütfen tekrar deneyin."));

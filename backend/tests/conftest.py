@@ -201,3 +201,16 @@ def auth_headers(client) -> dict[str, str]:
 
 
 GUEST_HEADERS = {"X-Guest-Id": "guest_test_001", "X-Guest-Name": "Misafir%20Bal%C4%B1k%C3%A7%C4%B1"}
+
+
+@pytest.fixture(autouse=True)
+def _no_live_marine_calls(monkeypatch):
+    """Testler ağa çıkmasın: anahtarsız deniz verisi kaynağı varsayılan olarak kapalı.
+
+    Deniz verisini sınayan testler bu fonksiyonu kendi içinde yeniden yamalar.
+    """
+
+    async def _unavailable(*_args, **_kwargs):
+        return None
+
+    monkeypatch.setattr("app.services.weather.fetch_open_meteo_marine", _unavailable)

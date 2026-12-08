@@ -24,7 +24,7 @@ from app.core.errors import register_exception_handlers
 from app.core.middleware import RequestContextMiddleware
 from app.core.ratelimit import RateLimitStore
 from app.core.versions import APP_VERSION
-from app.db import create_db_engine, init_db
+from app.db import create_db_engine, run_migrations
 from app.routers import (
     auth,
     decision,
@@ -35,9 +35,11 @@ from app.routers import (
     solunar,
     species,
     spots,
+    stats,
     techniques,
     users,
 )
+from app.services.outlook import OutlookService
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 logger = logging.getLogger("fishcast")
@@ -62,6 +64,7 @@ TAGS_METADATA = [
     {"name": "Decision", "description": "Ana ürün: günlük karar çıktısı ve arşivi."},
     {"name": "Scores", "description": "Mera ve tür bazında ayrıntılı skorlar."},
     {"name": "Reports", "description": "Topluluk av raporları — CRUD, gizlilik korumalı özetler ve SSE canlı akış."},
+    {"name": "Stats", "description": "Anonim topluluk istatistikleri."},
     {"name": "Auth", "description": "Kayıt ve OAuth2 parola akışıyla JWT token alma."},
     {"name": "Users", "description": "Profil ve favori meralar (giriş gerekir)."},
     {"name": "Spots", "description": "16 İstanbul kıyı merası (referans veri)."},
@@ -83,13 +86,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.catalog = load_catalog()
         app.state.engine = create_db_engine(settings.database_url)
         if settings.database_url_unpooled:
-            # Şema kurulumu doğrudan (havuzsuz) bağlantıyla yapılır (Neon önerisi).
+            # Migration'lar doğrudan (havuzsuz) bağlantıyla çalışır (Neon önerisi).
             schema_engine = create_db_engine(settings.database_url_unpooled)
-            init_db(schema_engine)
+            run_migrations(schema_engine)
             schema_engine.dispose()
         else:
-            init_db(app.state.engine)
+            run_migrations(app.state.engine)
         app.state.rate_limit_store = RateLimitStore()
+        app.state.outlook = OutlookService()
         if settings.offline_mode:
             logger.warning("OFFLINE_MODE açık — harici veri kaynakları çağrılmayacak.")
         logger.info("FishCast API hazır.")
@@ -125,7 +129,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     register_exception_handlers(app)
 
-    for module in (health, spots, species, techniques, solunar, scores, decision, reports, auth, users, internal):
+    for module in (health, spots, species, techniques, solunar, scores, decision, reports, stats, auth, users, internal):
         app.include_router(module.router, prefix=API_PREFIX)
 
     @app.get("/", include_in_schema=False)

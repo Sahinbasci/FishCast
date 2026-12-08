@@ -18,7 +18,15 @@ logger = logging.getLogger("fishcast.access")
 
 CACHE_NO_STORE = "no-store"
 CACHE_SHORT = "public, max-age=60, stale-while-revalidate=180"
+CACHE_MEDIUM = "public, max-age=600, stale-while-revalidate=1800"
 CACHE_LONG = "public, max-age=3600, stale-while-revalidate=86400"
+
+# Tarayıcı tarafı sıkılaştırma: MIME koklama, iframe içine gömme ve referrer sızıntısı kapalı.
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+}
 
 _REQUEST_ID_PATTERN = re.compile(r"^[A-Za-z0-9._-]{8,64}$")
 
@@ -27,13 +35,16 @@ def cache_control_for(path: str, api_prefix: str) -> str:
     """Uç tipine göre muhafazakâr bir Cache-Control değeri seçer.
 
     - Referans veri (mera/tür/teknik): 1 saat
-    - Karar ve skorlar: 60 sn (hava verisi zaten 10 dk önbellekli)
+    - Karar, skorlar ve topluluk istatistikleri: 60 sn (hava verisi zaten 10 dk önbellekli)
+    - Önümüzdeki günler görünümü: 10 dk (tahmin yavaş değişir)
     - Kişisel/iç uçlar ve sağlık kontrolü: hiç önbellekleme
     """
     if not path.startswith(api_prefix):
         return CACHE_NO_STORE
     sub = path.removeprefix(api_prefix)
-    if sub.startswith(("/decision/", "/scores/")) and not sub.startswith("/decision/history"):
+    if sub.startswith("/decision/outlook"):
+        return CACHE_MEDIUM
+    if sub.startswith(("/decision/", "/scores/", "/stats/")) and not sub.startswith("/decision/history"):
         return CACHE_SHORT
     if sub.startswith(("/spots", "/species", "/techniques")):
         return CACHE_LONG
@@ -41,7 +52,7 @@ def cache_control_for(path: str, api_prefix: str) -> str:
 
 
 class RequestContextMiddleware:
-    """Her yanıta `X-Request-ID`, `X-Process-Time-Ms` ve `Cache-Control` ekler."""
+    """Her yanıta `X-Request-ID`, `X-Process-Time-Ms`, `Cache-Control` ve güvenlik başlıklarını ekler."""
 
     def __init__(self, app: ASGIApp, api_prefix: str) -> None:
         self.app = app
@@ -64,6 +75,9 @@ class RequestContextMiddleware:
                 headers = MutableHeaders(scope=message)
                 elapsed_ms = (time.perf_counter() - started) * 1000
                 headers["X-Request-ID"] = request_id
+                for name, value in SECURITY_HEADERS.items():
+                    if name not in headers:
+                        headers[name] = value
                 headers["X-Process-Time-Ms"] = f"{elapsed_ms:.1f}"
                 if "cache-control" not in headers:
                     ok_get = method == "GET" and message["status"] < 400

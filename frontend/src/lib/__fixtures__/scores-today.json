@@ -1,0 +1,690 @@
+[
+ {
+  "spotId": "tarabya",
+  "spotName": "Tarabya",
+  "regionId": "avrupa",
+  "overallScore": 75,
+  "noGo": {
+   "isNoGo": false,
+   "reasonsTR": []
+  },
+  "weather": {
+   "windSpeedKmh": 10.0,
+   "windDirDeg": 45.0,
+   "windDirectionCardinal": "NE",
+   "windDirectionTR": "poyraz",
+   "pressureHpa": 1015.0,
+   "pressureChange3hHpa": -0.5,
+   "pressureTrend": "stable",
+   "airTempC": 15.0,
+   "seaTempC": 11.0,
+   "waveHeightM": 0.3,
+   "cloudCoverPct": 40.0
+  },
+  "topSpecies": [
+   {
+    "speciesId": "cinekop",
+    "speciesNameTR": "Çinekop",
+    "score0to100": 88,
+    "mode": "selective"
+   },
+   {
+    "speciesId": "sarikanat",
+    "speciesNameTR": "Sarıkanat",
+    "score0to100": 88,
+    "mode": "selective"
+   },
+   {
+    "speciesId": "istavrit",
+    "speciesNameTR": "İstavrit",
+    "score0to100": 81,
+    "mode": "chasing"
+   }
+  ]
+ },
+ {
+  "spotId": "emirgan",
+  "spotName": "Emirgan",
+  "regionId": "avrupa",
+  "overallScore": 75,
+  "noGo": {
+   "isNoGo": false,
+   "reasonsTR": []
+  },
+  "weather": {
+   "windSpeedKmh": 10.0,
+   "windDirDeg": 45.0,
+   "windDirectionCardinal": "NE",
+   "windDirectionTR": "poyraz",
+   "pressureHpa": 1015.0,
+   "pressureChange3hHpa": -0.5,
+   "pressureTrend": "stable",
+   "airTempC": 15.0,
+   "seaTempC": 11.0,
+   "waveHeightM": 0.3,
+   "cloudCoverPct": 40.0
+  },
+  "topSpecies": [
+   {
+    "speciesId": "cinekop",
+    "speciesNameTR": "Çinekop",
+    "score0to100": 88,
+    "mode": "selective"
+   },
+   {
+    "speciesId": "sarikanat",
+    "speciesNameTR": "Sarıkanat",
+    "score0to100": 88,
+    "mode": "selective"
+   },
+   {
+    "speciesId": "istavrit",
+    "speciesNameTR": "İstavrit",
+    "score0to100": 81,
+    "mode": "chasing"
+   }
+  ]
+ },
+ {
+  "spotId": "asiyan",
+  "spotName": "Aşiyan",
+  "regionId": "avrupa",
+  "overallScore": 75,
+  "noGo": {
+   "isNoGo": false,
+   "reasonsTR": []
+  },
+  "weather": {
+   "windSpeedKmh": 10.0,
+   "windDirDeg": 45.0,
+   "windDirectionCardinal": "NE",
+   "windDirectionTR": "poyraz",
+   "pressureHpa": 1015.0,
+   "pressureChange3hHpa": -0.5,
+   "pressureTrend": "stable",
+   "airTempC": 15.0,
+   "seaTempC": 11.0,
+   "waveHeightM": 0.3,
+   "cloudCoverPct": 40.0
+  },
+  "topSpecies": [
+   {
+    "speciesId": "cinekop",
+    "speciesNameTR": "Çinekop",
+    "score0to100": 88,
+    "mode": "selective"
+   },
+   {
+    "speciesId": "sarikanat",
+    "speciesNameTR": "Sarıkanat",
+    "score0to100": 88,
+    "mode": "selective"
+   },
+   {
+    "speciesId": "istavrit",
+    "speciesNameTR": "İstavrit",
+    "score0to100": 81,
+    "mode": "chasing"
+   }
+  ]
+ },
+ {
+  "spotId": "bebek",
+  "spotName": "Bebek",
+  "regionId": "avrupa",
+  "overallScore": 75,
+  "noGo": {
+   "isNoGo": false,
+   "reasonsTR": []
+  },
+  "weather": {
+   "windSpeedKmh": 10.0,
+   "windDirDeg": 45.0,
+   "windDirectionCardinal": "NE",
+   "windDirectionTR": "poyraz",
+   "pressureHpa": 1015.0,
+   "pressureChange3hHpa": -0.5,
+   "pressureTrend": "stable",
+   "airTempC": 15.0,
+   "seaTempC": 11.0,
+   "waveHeightM": 0.3,
+   "cloudCoverPct": 40.0
+  },
+  "topSpecies": [
+   {
+    "speciesId": "cinekop",
+    "speciesNameTR": "Çinekop",
+    "score0to100": 88,
+    "mode": "selective"
+   },
+   {
+    "speciesId": "sarikanat",
+    "speciesNameTR": "Sarıkanat",
+    "score0to100": 88,
+    "mode": "selective"
+   },
+   {
+    "speciesId": "istavrit",
+    "speciesNameTR": "İstavrit",
+    "score0to100": 81,
+    "mode": "chasing"
+   }
+  ]
+ },
+ {
+  "spotId": "arnavutkoy",
+  "spotName": "Arnavutköy",
+  "regionId": "avrupa",
+  "overallScore": 75,
+  "noGo": {
+   "isNoGo": false,
+   "reasonsTR": []
+  },
+  "weather": {
+   "windSpeedKmh": 10.0,
+   "windDirDeg": 45.0,
+   "windDirectionCardinal": "NE",
+   "windDirectionTR": "poyraz",
+   "pressureHpa": 1015.0,
+   "pressureChange3hHpa": -0.5,
+   "pressureTrend": "stable",
+   "airTempC": 15.0,
+   "seaTempC": 11.0,
+   "waveHeightM": 0.3,
+   "cloudCoverPct": 40.0
+  },
+  "topSpecies": [
+   {
+    "speciesId": "cinekop",
+    "speciesNameTR": "Çinekop",
+    "score0to100": 88,
+    "mode": "selective"
+   },
+   {
+    "speciesId": "sarikanat",
+    "speciesNameTR": "Sarıkanat",
+    "score0to100": 88,
+    "mode": "selective"
+   },
+   {
+    "speciesId": "istavrit",
+    "speciesNameTR": "İstavrit",
+    "score0to100": 81,
+    "mode": "chasing"
+   }
+  ]
+ },
+ {
+  "spotId": "rumeli_hisari",
+  "spotName": "Rumeli Hisarı",
+  "regionId": "avrupa",
+  "overallScore": 75,
+  "noGo": {
+   "isNoGo": false,
+   "reasonsTR": []
+  },
+  "weather": {
+   "windSpeedKmh": 10.0,
+   "windDirDeg": 45.0,
+   "windDirectionCardinal": "NE",
+   "windDirectionTR": "poyraz",
+   "pressureHpa": 1015.0,
+   "pressureChange3hHpa": -0.5,
+   "pressureTrend": "stable",
+   "airTempC": 15.0,
+   "seaTempC": 11.0,
+   "waveHeightM": 0.3,
+   "cloudCoverPct": 40.0
+  },
+  "topSpecies": [
+   {
+    "speciesId": "cinekop",
+    "speciesNameTR": "Çinekop",
+    "score0to100": 88,
+    "mode": "selective"
+   },
+   {
+    "speciesId": "sarikanat",
+    "speciesNameTR": "Sarıkanat",
+    "score0to100": 88,
+    "mode": "selective"
+   },
+   {
+    "speciesId": "istavrit",
+    "speciesNameTR": "İstavrit",
+    "score0to100": 81,
+    "mode": "chasing"
+   }
+  ]
+ },
+ {
+  "spotId": "boyacikoy",
+  "spotName": "Boyacıköy",
+  "regionId": "avrupa",
+  "overallScore": 75,
+  "noGo": {
+   "isNoGo": false,
+   "reasonsTR": []
+  },
+  "weather": {
+   "windSpeedKmh": 10.0,
+   "windDirDeg": 45.0,
+   "windDirectionCardinal": "NE",
+   "windDirectionTR": "poyraz",
+   "pressureHpa": 1015.0,
+   "pressureChange3hHpa": -0.5,
+   "pressureTrend": "stable",
+   "airTempC": 15.0,
+   "seaTempC": 11.0,
+   "waveHeightM": 0.3,
+   "cloudCoverPct": 40.0
+  },
+  "topSpecies": [
+   {
+    "speciesId": "cinekop",
+    "speciesNameTR": "Çinekop",
+    "score0to100": 88,
+    "mode": "selective"
+   },
+   {
+    "speciesId": "sarikanat",
+    "speciesNameTR": "Sarıkanat",
+    "score0to100": 88,
+    "mode": "selective"
+   },
+   {
+    "speciesId": "istavrit",
+    "speciesNameTR": "İstavrit",
+    "score0to100": 81,
+    "mode": "chasing"
+   }
+  ]
+ },
+ {
+  "spotId": "baltalimani",
+  "spotName": "Baltalimanı",
+  "regionId": "avrupa",
+  "overallScore": 75,
+  "noGo": {
+   "isNoGo": false,
+   "reasonsTR": []
+  },
+  "weather": {
+   "windSpeedKmh": 10.0,
+   "windDirDeg": 45.0,
+   "windDirectionCardinal": "NE",
+   "windDirectionTR": "poyraz",
+   "pressureHpa": 1015.0,
+   "pressureChange3hHpa": -0.5,
+   "pressureTrend": "stable",
+   "airTempC": 15.0,
+   "seaTempC": 11.0,
+   "waveHeightM": 0.3,
+   "cloudCoverPct": 40.0
+  },
+  "topSpecies": [
+   {
+    "speciesId": "cinekop",
+    "speciesNameTR": "Çinekop",
+    "score0to100": 88,
+    "mode": "selective"
+   },
+   {
+    "speciesId": "sarikanat",
+    "speciesNameTR": "Sarıkanat",
+    "score0to100": 88,
+    "mode": "selective"
+   },
+   {
+    "speciesId": "istavrit",
+    "speciesNameTR": "İstavrit",
+    "score0to100": 81,
+    "mode": "chasing"
+   }
+  ]
+ },
+ {
+  "spotId": "sarayburnu",
+  "spotName": "Sarayburnu",
+  "regionId": "city_belt",
+  "overallScore": 77,
+  "noGo": {
+   "isNoGo": false,
+   "reasonsTR": []
+  },
+  "weather": {
+   "windSpeedKmh": 10.0,
+   "windDirDeg": 45.0,
+   "windDirectionCardinal": "NE",
+   "windDirectionTR": "poyraz",
+   "pressureHpa": 1015.0,
+   "pressureChange3hHpa": -0.5,
+   "pressureTrend": "stable",
+   "airTempC": 15.0,
+   "seaTempC": 11.0,
+   "waveHeightM": 0.3,
+   "cloudCoverPct": 40.0
+  },
+  "topSpecies": [
+   {
+    "speciesId": "istavrit",
+    "speciesNameTR": "İstavrit",
+    "score0to100": 91,
+    "mode": "chasing"
+   },
+   {
+    "speciesId": "cinekop",
+    "speciesNameTR": "Çinekop",
+    "score0to100": 88,
+    "mode": "selective"
+   },
+   {
+    "speciesId": "sarikanat",
+    "speciesNameTR": "Sarıkanat",
+    "score0to100": 88,
+    "mode": "selective"
+   }
+  ]
+ },
+ {
+  "spotId": "karakoy",
+  "spotName": "Karaköy",
+  "regionId": "city_belt",
+  "overallScore": 77,
+  "noGo": {
+   "isNoGo": false,
+   "reasonsTR": []
+  },
+  "weather": {
+   "windSpeedKmh": 10.0,
+   "windDirDeg": 45.0,
+   "windDirectionCardinal": "NE",
+   "windDirectionTR": "poyraz",
+   "pressureHpa": 1015.0,
+   "pressureChange3hHpa": -0.5,
+   "pressureTrend": "stable",
+   "airTempC": 15.0,
+   "seaTempC": 11.0,
+   "waveHeightM": 0.3,
+   "cloudCoverPct": 40.0
+  },
+  "topSpecies": [
+   {
+    "speciesId": "istavrit",
+    "speciesNameTR": "İstavrit",
+    "score0to100": 91,
+    "mode": "chasing"
+   },
+   {
+    "speciesId": "cinekop",
+    "speciesNameTR": "Çinekop",
+    "score0to100": 88,
+    "mode": "selective"
+   },
+   {
+    "speciesId": "sarikanat",
+    "speciesNameTR": "Sarıkanat",
+    "score0to100": 88,
+    "mode": "selective"
+   }
+  ]
+ },
+ {
+  "spotId": "eminonu",
+  "spotName": "Eminönü",
+  "regionId": "city_belt",
+  "overallScore": 77,
+  "noGo": {
+   "isNoGo": false,
+   "reasonsTR": []
+  },
+  "weather": {
+   "windSpeedKmh": 10.0,
+   "windDirDeg": 45.0,
+   "windDirectionCardinal": "NE",
+   "windDirectionTR": "poyraz",
+   "pressureHpa": 1015.0,
+   "pressureChange3hHpa": -0.5,
+   "pressureTrend": "stable",
+   "airTempC": 15.0,
+   "seaTempC": 11.0,
+   "waveHeightM": 0.3,
+   "cloudCoverPct": 40.0
+  },
+  "topSpecies": [
+   {
+    "speciesId": "istavrit",
+    "speciesNameTR": "İstavrit",
+    "score0to100": 91,
+    "mode": "chasing"
+   },
+   {
+    "speciesId": "cinekop",
+    "speciesNameTR": "Çinekop",
+    "score0to100": 88,
+    "mode": "selective"
+   },
+   {
+    "speciesId": "sarikanat",
+    "speciesNameTR": "Sarıkanat",
+    "score0to100": 88,
+    "mode": "selective"
+   }
+  ]
+ },
+ {
+  "spotId": "galata",
+  "spotName": "Galata Köprüsü",
+  "regionId": "city_belt",
+  "overallScore": 77,
+  "noGo": {
+   "isNoGo": false,
+   "reasonsTR": []
+  },
+  "weather": {
+   "windSpeedKmh": 10.0,
+   "windDirDeg": 45.0,
+   "windDirectionCardinal": "NE",
+   "windDirectionTR": "poyraz",
+   "pressureHpa": 1015.0,
+   "pressureChange3hHpa": -0.5,
+   "pressureTrend": "stable",
+   "airTempC": 15.0,
+   "seaTempC": 11.0,
+   "waveHeightM": 0.3,
+   "cloudCoverPct": 40.0
+  },
+  "topSpecies": [
+   {
+    "speciesId": "istavrit",
+    "speciesNameTR": "İstavrit",
+    "score0to100": 91,
+    "mode": "chasing"
+   },
+   {
+    "speciesId": "cinekop",
+    "speciesNameTR": "Çinekop",
+    "score0to100": 88,
+    "mode": "selective"
+   },
+   {
+    "speciesId": "sarikanat",
+    "speciesNameTR": "Sarıkanat",
+    "score0to100": 88,
+    "mode": "selective"
+   }
+  ]
+ },
+ {
+  "spotId": "kandilli",
+  "spotName": "Kandilli-Çubuklu",
+  "regionId": "anadolu",
+  "overallScore": 75,
+  "noGo": {
+   "isNoGo": false,
+   "reasonsTR": []
+  },
+  "weather": {
+   "windSpeedKmh": 10.0,
+   "windDirDeg": 45.0,
+   "windDirectionCardinal": "NE",
+   "windDirectionTR": "poyraz",
+   "pressureHpa": 1015.0,
+   "pressureChange3hHpa": -0.5,
+   "pressureTrend": "stable",
+   "airTempC": 15.0,
+   "seaTempC": 11.0,
+   "waveHeightM": 0.3,
+   "cloudCoverPct": 40.0
+  },
+  "topSpecies": [
+   {
+    "speciesId": "cinekop",
+    "speciesNameTR": "Çinekop",
+    "score0to100": 88,
+    "mode": "selective"
+   },
+   {
+    "speciesId": "sarikanat",
+    "speciesNameTR": "Sarıkanat",
+    "score0to100": 88,
+    "mode": "selective"
+   },
+   {
+    "speciesId": "istavrit",
+    "speciesNameTR": "İstavrit",
+    "score0to100": 81,
+    "mode": "chasing"
+   }
+  ]
+ },
+ {
+  "spotId": "uskudar",
+  "spotName": "Üsküdar",
+  "regionId": "anadolu",
+  "overallScore": 75,
+  "noGo": {
+   "isNoGo": false,
+   "reasonsTR": []
+  },
+  "weather": {
+   "windSpeedKmh": 10.0,
+   "windDirDeg": 45.0,
+   "windDirectionCardinal": "NE",
+   "windDirectionTR": "poyraz",
+   "pressureHpa": 1015.0,
+   "pressureChange3hHpa": -0.5,
+   "pressureTrend": "stable",
+   "airTempC": 15.0,
+   "seaTempC": 11.0,
+   "waveHeightM": 0.3,
+   "cloudCoverPct": 40.0
+  },
+  "topSpecies": [
+   {
+    "speciesId": "cinekop",
+    "speciesNameTR": "Çinekop",
+    "score0to100": 88,
+    "mode": "selective"
+   },
+   {
+    "speciesId": "sarikanat",
+    "speciesNameTR": "Sarıkanat",
+    "score0to100": 88,
+    "mode": "selective"
+   },
+   {
+    "speciesId": "istavrit",
+    "speciesNameTR": "İstavrit",
+    "score0to100": 81,
+    "mode": "chasing"
+   }
+  ]
+ },
+ {
+  "spotId": "beykoz",
+  "spotName": "Beykoz",
+  "regionId": "anadolu",
+  "overallScore": 75,
+  "noGo": {
+   "isNoGo": false,
+   "reasonsTR": []
+  },
+  "weather": {
+   "windSpeedKmh": 10.0,
+   "windDirDeg": 45.0,
+   "windDirectionCardinal": "NE",
+   "windDirectionTR": "poyraz",
+   "pressureHpa": 1015.0,
+   "pressureChange3hHpa": -0.5,
+   "pressureTrend": "stable",
+   "airTempC": 15.0,
+   "seaTempC": 11.0,
+   "waveHeightM": 0.3,
+   "cloudCoverPct": 40.0
+  },
+  "topSpecies": [
+   {
+    "speciesId": "cinekop",
+    "speciesNameTR": "Çinekop",
+    "score0to100": 88,
+    "mode": "selective"
+   },
+   {
+    "speciesId": "sarikanat",
+    "speciesNameTR": "Sarıkanat",
+    "score0to100": 88,
+    "mode": "selective"
+   },
+   {
+    "speciesId": "istavrit",
+    "speciesNameTR": "İstavrit",
+    "score0to100": 81,
+    "mode": "chasing"
+   }
+  ]
+ },
+ {
+  "spotId": "selvi",
+  "spotName": "Selvi Noktası",
+  "regionId": "anadolu",
+  "overallScore": 75,
+  "noGo": {
+   "isNoGo": false,
+   "reasonsTR": []
+  },
+  "weather": {
+   "windSpeedKmh": 10.0,
+   "windDirDeg": 45.0,
+   "windDirectionCardinal": "NE",
+   "windDirectionTR": "poyraz",
+   "pressureHpa": 1015.0,
+   "pressureChange3hHpa": -0.5,
+   "pressureTrend": "stable",
+   "airTempC": 15.0,
+   "seaTempC": 11.0,
+   "waveHeightM": 0.3,
+   "cloudCoverPct": 40.0
+  },
+  "topSpecies": [
+   {
+    "speciesId": "cinekop",
+    "speciesNameTR": "Çinekop",
+    "score0to100": 88,
+    "mode": "selective"
+   },
+   {
+    "speciesId": "sarikanat",
+    "speciesNameTR": "Sarıkanat",
+    "score0to100": 88,
+    "mode": "selective"
+   },
+   {
+    "speciesId": "istavrit",
+    "speciesNameTR": "İstavrit",
+    "score0to100": 81,
+    "mode": "chasing"
+   }
+  ]
+ }
+]

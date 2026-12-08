@@ -1,6 +1,6 @@
 # API_CONTRACTS.md — FishCast API
 
-> Contract Version: 1.5.0 | API 2.0.0 | 2026-12-08
+> Contract Version: 1.6.0 | API 2.1.0 | 2026-12-08
 >
 > Canlı, her zaman güncel şema: `GET /openapi.json` · Swagger: `/docs` · ReDoc: `/redoc`
 
@@ -9,7 +9,15 @@
 - Prod: `https://fishcast-api.vercel.app/api/v1` (Vercel, Frankfurt) · Swagger: https://fishcast-api.vercel.app/docs
 - Auth: `Authorization: Bearer <access_token>` — `POST /auth/token` ile alınan JWT (Firebase kaldırıldı)
 - Misafir modu: `X-Guest-Id: <id>` ve isteğe bağlı `X-Guest-Name: <url-encoded ad>`
-- Her yanıtta: `X-Request-ID`, `X-Process-Time-Ms`, uç tipine göre `Cache-Control`
+- Her yanıtta: `X-Request-ID`, `X-Process-Time-Ms`, uç tipine göre `Cache-Control`, güvenlik başlıkları
+  (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`)
+
+## v1.6.0 değişiklikleri (API 2.1.0)
+Yalnızca **ekleme** yönlüdür; 1.5.0 istemcileri değişiklik gerektirmez.
+- **Yeni uçlar:** `GET /decision/outlook` (§18), `GET /reports/user/stats` (§19), `GET /stats/community` (§20).
+- **Deniz verisi canlı:** `seaTempC` ve `waveHeightM` Open-Meteo Marine'den gelir; `daySummary.dataQuality` olağan durumda `live`.
+- **Gerçek aralıklar:** `daySummary.windSpeedKmhMin/Max` ve `airTempCMin/Max` saatlik tahminin gerçek min/maks değerleridir (eskiden anlık değer ± sabit pay).
+- Her yanıta güvenlik başlıkları eklendi.
 
 ## v1.5.0 değişiklikleri (API 2.0.0)
 - **Kimlik doğrulama:** Firebase ID token yerine FastAPI-native OAuth2 parola akışı + JWT (HS256, 7 gün).
@@ -393,6 +401,48 @@ data: {"id":"c05a86…","spotId":"bebek","spotNameTR":"Bebek","species":"istavri
 `X-Internal-Secret: <INTERNAL_SECRET>` ya da `Authorization: Bearer <INTERNAL_SECRET>` (Vercel Cron, GET).
 INTERNAL_SECRET tanımlı değilse yalnızca production dışında serbest. Yanıt:
 `{"status":"completed","date","spotsProcessed":16,"snapshotsWritten":1,"dataQuality","dataIssues"}`
+
+### 18. GET `/decision/outlook` — Public (v1.6.0)
+`?days=1..5` (varsayılan 3). Yarından başlayarak her gün için üç dilimde (07:00, 13:00, 19:00 İstanbul)
+günün kararını üreten **aynı motor** saatlik hava + deniz tahminiyle çalışır.
+```json
+{"meta":{"contractVersion":"1.6.0","generatedAt":"2026-12-08T15:22:49Z","timezone":"Europe/Istanbul"},
+ "days":[{"date":"2026-12-09","status":"go","bestSlot":"aksam","confidence0to1":0.8,
+   "windSpeedKmhMin":10,"windSpeedKmhMax":15,"airTempCMin":14,"airTempCMax":17,
+   "dataQuality":"live","dataIssues":[],
+   "slots":[{"slot":"sabah","labelTR":"Sabah","timeLocal":"07:00","isNoGo":false,"reasonsTR":[],
+     "lead":{"spotId":"emirgan","nameTR":"Emirgan","regionId":"avrupa","speciesId":"istavrit",
+             "speciesNameTR":"İstavrit","score0to100":81,"techniqueId":"yemli_dip","techniqueNameTR":"Yemli Dip"},
+     "windSpeedKmh":10.3,"windDirectionTR":"poyraz","airTempC":13.8,"seaTempC":11.0}]}]}
+```
+- `status`: `go` (en iyi dilimin skoru ≥ 70) · `marginal` · `nogo` (tüm dilimler NO-GO; `bestSlot` = `null`).
+- `slot`: `sabah` | `ogle` | `aksam`. NO-GO dilimde `lead` = `null`, neden `reasonsTR` içindedir.
+- `confidence0to1`: yarın 0.80, sonraki her gün 0.12 azalır (sezgisel gösterge; bilimsel iddia değildir).
+- Aralıklar gündüz saatlerini (06–21) kapsar. Topluluk sinyalleri tahmine **katılmaz** (gelecekte rapor yoktur).
+- Sunucuda 30 dk önbellek, `Cache-Control: public, max-age=600`. Hava tahmini alınamazsa **503**
+  (`{"detail": …}`); deniz tahmini alınamazsa aylık ortalama kullanılır ve `dataQuality` = `fallback` olur.
+
+### 19. GET `/reports/user/stats` — Kimlik gerekir (JWT ya da `X-Guest-Id`) (v1.6.0)
+Kişinin av günlüğü özeti. Toplamlar veritabanında hesaplanır.
+```json
+{"totalReports":2,"totalFish":16,"activeDays":1,"largestAvgSizeCm":21,
+ "firstReportAt":"2026-12-08T15:22:49Z","lastReportAt":"2026-12-08T15:22:49Z",
+ "speciesCounts":{"istavrit":12,"cinekop":4},"techniqueCounts":{"lrf":1,"yemli_dip":1},
+ "topSpots":[{"spotId":"bebek","spotNameTR":"Bebek","reports":1,"fish":12}]}
+```
+- `speciesCounts` balık adedi, `techniqueCounts` rapor adedi sayar. Rapor yoksa sayılar `0`, tarihler ve `largestAvgSizeCm` `null`.
+- Kimlik yoksa **401**.
+
+### 20. GET `/stats/community` — Public (v1.6.0)
+`?days=1..30` (varsayılan 7, bugün dahil). Anonim topluluk özeti; yanıtta kişi bilgisi yoktur.
+```json
+{"periodDays":7,"totalReports":2,"totalFish":16,"activeSpots":2,
+ "speciesCounts":{"istavrit":12,"cinekop":4},"techniqueCounts":{"lrf":1,"yemli_dip":1},
+ "topSpots":[{"spotId":"bebek","spotNameTR":"Bebek","reports":1,"fish":12}],
+ "daily":[{"date":"2026-12-07","reports":0,"fish":0},{"date":"2026-12-08","reports":2,"fish":16}]}
+```
+- `daily` her zaman `periodDays` uzunluğundadır (raporsuz günler `0` ile gelir), eskiden yeniye sıralıdır; günler İstanbul saatine göredir.
+- `topSpots` en fazla 5 mera.
 
 ## Canonical Types — Zod (Frontend)
 

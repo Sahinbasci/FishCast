@@ -81,6 +81,13 @@ class TestMiddleware:
         resp = client.get("/api/v1/health", headers={"X-Request-ID": "x\r\nSet-Cookie: a=b"})
         assert resp.headers["x-request-id"] != "x\r\nSet-Cookie: a=b"
 
+    def test_security_headers_on_every_response(self, client):
+        for path in ("/api/v1/health", "/api/v1/spots/nonexistent", "/docs"):
+            headers = client.get(path).headers
+            assert headers["x-content-type-options"] == "nosniff"
+            assert headers["x-frame-options"] == "DENY"
+            assert headers["referrer-policy"] == "strict-origin-when-cross-origin"
+
     def test_error_responses_not_cached(self, client):
         resp = client.get("/api/v1/spots/nonexistent")
         assert resp.status_code == 404
@@ -99,7 +106,7 @@ class TestHealthAndDocs:
         body = client.get("/api/v1/health").json()
         assert body["status"] == "ok"
         assert body["database"] == "ok"
-        assert body["version"] == "2.0.0"
+        assert body["version"] == "2.1.0"
 
     def test_openapi_has_oauth2_and_tag_docs(self, client):
         spec = client.get("/openapi.json").json()

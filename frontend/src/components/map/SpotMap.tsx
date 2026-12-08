@@ -26,6 +26,10 @@ const Tooltip = dynamic(
   () => import("react-leaflet").then((module) => module.Tooltip),
   { ssr: false },
 );
+const ZoomControl = dynamic(
+  () => import("react-leaflet").then((module) => module.ZoomControl),
+  { ssr: false },
+);
 
 interface SpotMapProps {
   spots: SpotType[];
@@ -85,7 +89,7 @@ export default function SpotMap({ spots, scores }: SpotMapProps) {
             Solda merayı seç, sağda konumu ve skoru aynı anda oku.
           </p>
 
-          <div className="mt-5 max-h-[548px] space-y-2 overflow-y-auto pr-1">
+          <div className="mt-5 max-h-[300px] space-y-2 overflow-y-auto pr-1 xl:max-h-[548px]">
             {rankedSpots.map((spot) => {
               const scoreData = scoreMap.get(spot.id);
               const topSpecies = scoreData?.topSpecies[0];
@@ -128,31 +132,31 @@ export default function SpotMap({ spots, scores }: SpotMapProps) {
           </div>
         </aside>
 
-        <div className="relative h-[640px]">
+        <div className="relative h-[460px] sm:h-[640px]">
           {selectedSpot && (
-            <div className="pointer-events-none absolute left-4 right-4 top-4 z-[500] flex flex-wrap items-start justify-between gap-4 rounded-[var(--radius-xl)] border border-white/10 bg-[rgba(7,15,22,0.9)] p-4 shadow-2xl">
-              <div className="pointer-events-auto">
-                <p className="eyebrow">Seçili mera</p>
-                <p className="mt-3 text-[1.8rem] font-bold tracking-[-0.05em] text-[var(--text-primary)]">
+            <div className="pointer-events-none absolute left-3 right-3 top-3 z-[500] flex items-center justify-between gap-3 rounded-[var(--radius-lg)] border border-white/10 bg-[rgba(7,15,22,0.92)] p-3 shadow-2xl sm:left-4 sm:right-4 sm:top-4 sm:items-start sm:gap-4 sm:rounded-[var(--radius-xl)] sm:p-4">
+              <div className="pointer-events-auto min-w-0">
+                <p className="eyebrow hidden sm:block">Seçili mera</p>
+                <p className="truncate text-lg font-bold tracking-[-0.04em] text-[var(--text-primary)] sm:mt-3 sm:text-[1.8rem]">
                   {selectedSpot.name}
                 </p>
-                <p className="mt-2 max-w-xl text-sm leading-6 text-[var(--text-secondary)]">
+                <p className="mt-2 hidden max-w-xl text-sm leading-6 text-[var(--text-secondary)] sm:block">
                   {REGION_NAMES_TR[selectedSpot.regionId] || selectedSpot.regionId} • {selectedSpot.description}
                 </p>
               </div>
 
-              <div className="pointer-events-auto flex items-center gap-3">
+              <div className="pointer-events-auto flex shrink-0 items-center gap-2 sm:gap-3">
                 {selectedScore && (
-                  <div className="rounded-[var(--radius-lg)] border border-white/10 bg-white/[0.03] px-4 py-3 text-right">
-                    <p className="text-xs uppercase tracking-[0.18em] text-[var(--text-dim)]">Toplam skor</p>
-                    <p className="mt-2 text-3xl font-bold tracking-[-0.05em]" style={{ color: getScoreColor(selectedScore.overallScore) }}>
+                  <div className="rounded-[var(--radius-md)] border border-white/10 bg-white/[0.03] px-3 py-1.5 text-right sm:rounded-[var(--radius-lg)] sm:px-4 sm:py-3">
+                    <p className="hidden text-xs uppercase tracking-[0.18em] text-[var(--text-dim)] sm:block">Toplam skor</p>
+                    <p className="text-xl font-bold tracking-[-0.05em] sm:mt-2 sm:text-3xl" style={{ color: getScoreColor(selectedScore.overallScore) }}>
                       {selectedScore.overallScore}
                     </p>
                   </div>
                 )}
                 <Link
                   href={`/spot/${selectedSpot.id}`}
-                  className="rounded-full px-4 py-3 text-sm font-semibold text-[var(--text-primary)]"
+                  className="rounded-full px-3 py-2 text-sm font-semibold text-[var(--text-primary)] sm:px-4 sm:py-3"
                   style={{ background: "var(--gradient-ocean)" }}
                 >
                   Detayı aç
@@ -161,7 +165,7 @@ export default function SpotMap({ spots, scores }: SpotMapProps) {
             </div>
           )}
 
-          <div className="pointer-events-none absolute bottom-4 left-4 z-[500] rounded-[var(--radius-md)] border border-white/10 bg-[rgba(7,15,22,0.88)] p-3 text-xs text-[var(--text-secondary)]">
+          <div className="pointer-events-none absolute bottom-4 left-4 z-[500] hidden rounded-[var(--radius-md)] border border-white/10 bg-[rgba(7,15,22,0.88)] p-3 text-xs text-[var(--text-secondary)] sm:block">
             <div className="mb-2 font-[var(--font-mono)] uppercase tracking-[0.22em] text-[var(--text-muted)]">
               Harita anahtarı
             </div>
@@ -185,10 +189,12 @@ export default function SpotMap({ spots, scores }: SpotMapProps) {
             </div>
           </div>
 
-          <MapContainer center={MAP_CENTER} zoom={MAP_ZOOM} className="h-full w-full" scrollWheelZoom>
+          <MapContainer center={MAP_CENTER} zoom={MAP_ZOOM} className="h-full w-full" scrollWheelZoom={false} zoomControl={false}>
+            <ZoomControl position="bottomright" />
             <TileLayer
-              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> & CARTO'
-              url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> katkıda bulunanlar'
+              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+              maxZoom={19}
             />
             {rankedSpots.map((spot) => {
               const scoreData = scoreMap.get(spot.id);

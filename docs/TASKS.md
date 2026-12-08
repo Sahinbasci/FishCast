@@ -176,7 +176,7 @@ Expected:
 
 ## Post-MVP (Week 4+)
 - [ ] Pro tier + iyzico
-- [ ] 7-day forecast
+- [x] Çok günlü tahmin — v2.1: `GET /decision/outlook` (1–5 gün, sabah/öğle/akşam)
 - [ ] Push notifications
 - [ ] Tier 2 türler scoring + mode
 - [ ] Marmara kıyısı (regionGroup: "marmara_kıyı")

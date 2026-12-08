@@ -42,7 +42,7 @@ export default function RegionCard({ region }: RegionCardProps) {
             <p className="eyebrow" style={{ color: regionColor }}>{regionName}</p>
             <Link
               href={`/spot/${spot.spotId}`}
-              className="mt-3 inline-block text-[1.95rem] font-bold tracking-[-0.05em] text-[var(--text-primary)] transition-colors hover:text-white"
+              className="mt-3 inline-block break-words text-[1.6rem] font-bold leading-tight tracking-[-0.04em] text-[var(--text-primary)] transition-colors hover:text-white"
             >
               {spot.nameTR}
             </Link>
@@ -52,7 +52,7 @@ export default function RegionCard({ region }: RegionCardProps) {
           </div>
 
           {leadTarget && (
-            <div className="rounded-[var(--radius-lg)] border border-white/10 bg-[rgba(9,18,28,0.82)] px-4 py-3 text-right">
+            <div className="shrink-0 rounded-[var(--radius-lg)] border border-white/10 bg-[rgba(9,18,28,0.82)] px-4 py-3 text-right">
               <p className="text-xs uppercase tracking-[0.18em] text-[var(--text-dim)]">Lider skor</p>
               <p className="mt-2 text-3xl font-bold tracking-[-0.05em]" style={{ color: regionColor }}>
                 {leadTarget.score0to100}

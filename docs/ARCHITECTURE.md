@@ -1,14 +1,14 @@
 # ARCHITECTURE.md — FishCast Teknik Mimari
 
-> Contract Version: 1.5.0 | API 2.0.0 | 2026-12-08
+> Contract Version: 1.6.0 | API 2.1.0 | 2026-12-08
 
 ## Sistem Diagramı
 ```
-┌──────────────┐    ┌──────────────────────────┐    ┌─────────────────┐
-│  Next.js App │───▶│ FastAPI Backend (v2.0)   │───▶│ Open-Meteo      │
-│  (Vercel)    │◀───│                          │◀───│ Stormglass      │
-│              │    │ routers/  → HTTP katmanı │    │ ephem (solunar) │
-│ Decision UI  │    │ dependencies.py → DI     │    └─────────────────┘
+┌──────────────┐    ┌──────────────────────────┐    ┌───────────────────┐
+│  Next.js App │───▶│ FastAPI Backend (v2.1)   │───▶│ Open-Meteo        │
+│  (Vercel)    │◀───│                          │◀───│ Open-Meteo Marine │
+│              │    │ routers/  → HTTP katmanı │    │ ephem (solunar)   │
+│ Decision UI  │    │ dependencies.py → DI     │    └───────────────────┘
 │ Map + Scores │    │ services/ → motor + iş   │
 │ Reports      │    │ schemas/  → Pydantic I/O │
 │ Live (SSE)   │    │ core/     → config, JWT, │
@@ -29,8 +29,9 @@
 | `app/dependencies.py` | Tipli `Annotated` bağımlılıklar: `SessionDep`, `CatalogDep`, `CurrentUserDep`, `IdentityDep`, `ConditionsDep`, `ValidSpotDep` |
 | `app/routers/` | İnce HTTP katmanı; her uçta `response_model` |
 | `app/schemas/` | İstek/yanıt şemaları (camelCase JSON ↔ snake_case Python) |
-| `app/services/` | Skor/kural/mod motoru (saf fonksiyonlar), rapor iş mantığı, önbellek |
+| `app/services/` | Skor/kural/mod motoru (saf fonksiyonlar), tahmin görünümü (`outlook.py`), rapor iş mantığı ve istatistikler, önbellek |
 | `app/models/tables.py` | SQLModel tabloları |
+| `app/migrations/` | Alembic göçleri; `app/db.py::run_migrations` açılışta `upgrade head` çalıştırır |
 | `app/catalog.py` | `app/data/*.json|yaml` açılışta yüklenir ve doğrulanır |
 
 ## Veri Akışı
@@ -40,6 +41,18 @@
 3. Her mera için tür skorları + mode derivation, bölge bazında en iyi mera
 4. Sonuç `daily_snapshots` tablosuna yazılır (gün başına tek kayıt, upsert)
 5. `GET /decision/history` arşivi özetler
+
+### Önümüzdeki günler (`GET /decision/outlook`)
+1. Open-Meteo'dan saatlik hava, Open-Meteo Marine'den saatlik deniz tahmini alınır (iki istek, eşzamanlı).
+2. Yarından başlayarak her gün için üç dilim (07:00, 13:00, 19:00) o saatin tahminiyle `WeatherData`'ya çevrilir.
+3. Her dilimde **aynı** `generate_decision` çalışır (`telemetry=False`); en yüksek skorlu bölge dilimin `lead`'i olur.
+4. Gün: `status` (en iyi skor ≥ 70 → `go`, tüm dilimler NO-GO → `nogo`, aksi `marginal`), `bestSlot`, gündüz saatlerinin rüzgâr/sıcaklık aralığı.
+5. `confidence0to1` gün uzaklaştıkça düşer (0.80 → 0.32); sezgisel bir göstergedir.
+6. Sonuç uygulama belleğinde 30 dk saklanır (`app.state.outlook`); hava tahmini alınamazsa **503**, deniz tahmini alınamazsa aylık ortalama ile devam edilir.
+
+### İstatistikler
+- `GET /reports/user/stats` — toplamlar ve dağılımlar veritabanında hesaplanır (`COUNT`, `SUM`, `GROUP BY`).
+- `GET /stats/community` — son N günün raporları İstanbul gününe göre gruplanır; yanıtta kişi bilgisi yoktur.
 
 ### Av Raporu
 1. `POST /reports` — JWT (kayıtlı) ya da `X-Guest-Id` (misafir) kimliğiyle
@@ -247,12 +260,18 @@ Açılışta `app/catalog.py::load_catalog()` tüm statik veriyi yükler ve değ
 ## Veritabanı Şeması (SQLModel, v2.0)
 
 > v1.x'teki Firestore koleksiyonları (`scores`, `decisions`, `reports`) kaldırıldı.
-> Şema `SQLModel.metadata.create_all` ile açılışta kurulur. Zamanlar her zaman UTC saklanır (`UTCDateTime`).
+> Şema **Alembic** göçleriyle yönetilir (`backend/app/migrations/versions/`); uygulama açılışta `upgrade head` çalıştırır.
+> Zamanlar her zaman UTC saklanır (`UTCDateTime`).
+>
+> - Postgres'te göç, işlem düzeyinde bir advisory lock altında çalışır: aynı anda açılan iki örnek çakışmaz.
+> - Göç sisteminden önce kurulmuş veritabanı (tablolar var, `alembic_version` yok) temel sürüm `0001`'e damgalanır; veri korunur.
+> - Yeni göç: `cd backend && alembic revision --autogenerate -m "açıklama"` → dosyayı gözden geçirip commit edin.
+> - Production'da göç, havuzsuz bağlantı (`DATABASE_URL_UNPOOLED`) üzerinden çalışır.
 
 ```
 users 1 ──── N catch_reports      (misafir raporlarında user_id NULL)
 users 1 ──── N favorite_spots     (kullanıcı silinirse CASCADE)
-cache_entries                      (Stormglass son ölçümü, 3 saat TTL)
+cache_entries                      (son deniz ölçümü, 3 saat TTL)
 daily_snapshots                    (günlük karar arşivi, UNIQUE(date, kind))
 ```
 
@@ -313,7 +332,7 @@ type WindCardinal = "N"|"NE"|"E"|"SE"|"S"|"SW"|"W"|"NW"
 | Param | Provider | Fallback | TTL |
 |-------|----------|----------|-----|
 | pressure, wind, airTemp, cloud | Open-Meteo | Last cache | 1h |
-| seaTemp, wave | Stormglass | MONTHLY_SEA_TEMP | 3h |
+| seaTemp, wave | Open-Meteo Marine (Stormglass anahtarı varsa önce o) | Son ölçüm (DB) → MONTHLY_SEA_TEMP | 3h |
 | solunar | ephem | N/A | 24h |
 
 ASLA skor üretimi atlanmaz. Fallback kullanılır, `dataQuality` buna göre set edilir.

@@ -1,6 +1,7 @@
 """Günlük karar çıktısı ve arşivi.
 
 GET /decision/today   — Decision Output v1 (API_CONTRACTS.md)
+GET /decision/outlook — Önümüzdeki günlerin tahmine dayalı görünümü
 GET /decision/history — Arşivlenmiş günlerin özeti
 """
 
@@ -8,14 +9,16 @@ from __future__ import annotations
 
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, HTTPException, Query, Request, status
 from fastapi.concurrency import run_in_threadpool
 from sqlmodel import col, select
 
+from app.core.errors import ErrorResponse
 from app.dependencies import CatalogDep, ConditionsDep, SessionDep, SettingsDep, resolve_trace_level
 from app.models.tables import DailySnapshot
-from app.schemas.decision import DecisionHistoryItem, DecisionResponse
+from app.schemas.decision import DecisionHistoryItem, DecisionResponse, OutlookResponse
 from app.services.decision import generate_decision
+from app.services.outlook import MAX_DAYS, OutlookUnavailableError
 from app.services.reports import get_report_signals_map
 
 router = APIRouter(prefix="/decision", tags=["Decision"])
@@ -55,6 +58,30 @@ async def decision_today(
         decision["meta"]["traceLevelRequested"] = trace_level
         decision["meta"]["traceLevelApplied"] = applied
     return decision
+
+
+@router.get(
+    "/outlook",
+    response_model=OutlookResponse,
+    response_model_exclude_unset=True,
+    summary="Önümüzdeki günlerin görünümü",
+    responses={503: {"model": ErrorResponse, "description": "Tahmin verisi alınamadı"}},
+)
+async def decision_outlook(
+    request: Request,
+    catalog: CatalogDep,
+    settings: SettingsDep,
+    days: Annotated[int, Query(ge=1, le=MAX_DAYS, description="Yarından başlayarak kaç gün")] = 3,
+) -> dict[str, Any]:
+    """Yarından başlayarak her gün için sabah, öğle ve akşam dilimlerinde aynı karar motorunu
+    saatlik hava ve deniz **tahminiyle** çalıştırır. Sonuç 30 dakika önbellekte tutulur."""
+    try:
+        return await request.app.state.outlook.get(catalog, days, offline_mode=settings.offline_mode)
+    except OutlookUnavailableError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Tahmin verisi şu anda alınamıyor. Lütfen biraz sonra tekrar deneyin.",
+        ) from exc
 
 
 def _history_item(snapshot: DailySnapshot) -> DecisionHistoryItem:

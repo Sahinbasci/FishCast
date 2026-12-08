@@ -9,17 +9,18 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 from urllib.parse import unquote
 
-from sqlalchemy import func
+from sqlalchemy import Integer, cast, func
 from sqlmodel import Session, col, select
 
 from app.db import utcnow
 from app.models.tables import CatchReport, User
 from app.schemas.reports import ReportCreate, ReportUpdate
 from app.services.decision import TECHNIQUE_NAME_TR
+from app.utils.clock import ISTANBUL_TZ, istanbul_now
 
 GUEST_DEFAULT_NAME = "Misafir Balıkçı"
 
@@ -194,3 +195,108 @@ def reports_created_after(
         .order_by(col(CatchReport.created_at), col(CatchReport.id))
         .limit(limit)
     ).all()
+
+
+# --- İstatistikler ---
+
+COMMUNITY_ROW_CAP = 5000
+
+
+def _top_spots(counts: dict[str, list[int]], spot_names: dict[str, str], limit: int = 5) -> list[dict[str, Any]]:
+    ranked = sorted(counts.items(), key=lambda item: (-item[1][0], -item[1][1], item[0]))[:limit]
+    return [
+        {"spotId": spot_id, "spotNameTR": spot_names.get(spot_id, spot_id), "reports": reports, "fish": fish}
+        for spot_id, (reports, fish) in ranked
+    ]
+
+
+def user_stats(session: Session, identity: Identity, spot_names: dict[str, str]) -> dict[str, Any]:
+    """Kişinin tüm raporlarının özeti — toplamlar veritabanında hesaplanır."""
+    owner = _owner_filter(identity)
+    size_cm = cast(func.replace(col(CatchReport.avg_size), "cm", ""), Integer)
+    total_reports, total_fish, first_at, last_at = session.exec(
+        select(
+            func.count(),
+            func.coalesce(func.sum(col(CatchReport.quantity)), 0),
+            func.min(col(CatchReport.timestamp)),
+            func.max(col(CatchReport.timestamp)),
+        ).where(owner)
+    ).one()
+    active_days, largest = session.exec(
+        select(
+            func.count(func.distinct(func.date(col(CatchReport.timestamp)))),
+            func.max(size_cm),
+        ).where(owner)
+    ).one()
+
+    species = session.exec(
+        select(col(CatchReport.species), func.sum(col(CatchReport.quantity))).where(owner).group_by(col(CatchReport.species))
+    ).all()
+    techniques = session.exec(
+        select(col(CatchReport.technique), func.count()).where(owner).group_by(col(CatchReport.technique))
+    ).all()
+    spots = session.exec(
+        select(col(CatchReport.spot_id), func.count(), func.sum(col(CatchReport.quantity)))
+        .where(owner)
+        .group_by(col(CatchReport.spot_id))
+    ).all()
+
+    return {
+        "totalReports": total_reports,
+        "totalFish": int(total_fish),
+        "activeDays": active_days,
+        "largestAvgSizeCm": largest,
+        "firstReportAt": _as_utc(first_at),
+        "lastReportAt": _as_utc(last_at),
+        "speciesCounts": {name: int(count) for name, count in species},
+        "techniqueCounts": {name: int(count) for name, count in techniques},
+        "topSpots": _top_spots({spot: [int(n), int(fish)] for spot, n, fish in spots}, spot_names),
+    }
+
+
+def _as_utc(value: datetime | str | None) -> datetime | None:
+    """Toplama (min/max) sonuçları tip dönüştürücüden geçmez; UTC bilgisini elle ekler."""
+    if value is None:
+        return None
+    if isinstance(value, str):
+        value = datetime.fromisoformat(value)
+    return value.replace(tzinfo=UTC) if value.tzinfo is None else value.astimezone(UTC)
+
+
+def community_stats(session: Session, days: int, spot_names: dict[str, str]) -> dict[str, Any]:
+    """Son `days` günün anonim topluluk özeti (günler İstanbul saatine göre)."""
+    today = istanbul_now().date()
+    start_day = today - timedelta(days=days - 1)
+    cutoff = datetime.combine(start_day, datetime.min.time(), tzinfo=ISTANBUL_TZ)
+    rows = session.exec(
+        select(CatchReport)
+        .where(col(CatchReport.timestamp) >= cutoff)
+        .order_by(col(CatchReport.timestamp).desc())
+        .limit(COMMUNITY_ROW_CAP)
+    ).all()
+
+    species: dict[str, int] = {}
+    techniques: dict[str, int] = {}
+    spots: dict[str, list[int]] = {}
+    daily = {(start_day + timedelta(days=i)).isoformat(): [0, 0] for i in range(days)}
+    for report in rows:
+        species[report.species] = species.get(report.species, 0) + report.quantity
+        techniques[report.technique] = techniques.get(report.technique, 0) + 1
+        entry = spots.setdefault(report.spot_id, [0, 0])
+        entry[0] += 1
+        entry[1] += report.quantity
+        day = report.timestamp.astimezone(ISTANBUL_TZ).date().isoformat()
+        if day in daily:
+            daily[day][0] += 1
+            daily[day][1] += report.quantity
+
+    return {
+        "periodDays": days,
+        "totalReports": len(rows),
+        "totalFish": sum(r.quantity for r in rows),
+        "activeSpots": len(spots),
+        "speciesCounts": species,
+        "techniqueCounts": techniques,
+        "topSpots": _top_spots(spots, spot_names),
+        "daily": [{"date": day, "reports": n, "fish": fish} for day, (n, fish) in daily.items()],
+    }

@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
 import FormMessage from "@/components/ui/FormMessage";
+import { useToast } from "@/components/ui/Toast";
 import { dangerButtonClass } from "@/components/ui/styles";
 import { useAuth } from "@/contexts/AuthContext";
 import { deleteMe, getErrorMessage } from "@/lib/api";
@@ -11,11 +13,16 @@ export default function DangerZone({ token }: { token: string }) {
   const { logout, handleAuthError } = useAuth();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const confirm = useConfirm();
+  const toast = useToast();
 
   const handleDelete = async () => {
-    const confirmed = window.confirm(
-      "Hesabın, favorilerin ve tüm av raporların kalıcı olarak silinecek. Bu işlem geri alınamaz. Devam edilsin mi?",
-    );
+    const confirmed = await confirm({
+      title: "Hesabın silinsin mi?",
+      message: "Hesabın, favorilerin ve tüm av raporların kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+      confirmLabel: "Hesabımı sil",
+      danger: true,
+    });
     if (!confirmed) {
       return;
     }
@@ -24,6 +31,7 @@ export default function DangerZone({ token }: { token: string }) {
     try {
       await deleteMe(token);
       logout();
+      toast.success("Hesabın ve tüm verilerin silindi.");
     } catch (err) {
       if (!handleAuthError(err)) {
         setError(getErrorMessage(err, "Hesap silinemedi."));

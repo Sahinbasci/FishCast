@@ -12,7 +12,7 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Karar Masası" },
-  { href: "/spot/tarabya", label: "Mera Detayı" },
+  { href: "/spots", label: "Meralar" },
   { href: "/catches", label: "Av Günlüğü" },
 ];
 
@@ -20,10 +20,11 @@ function isActive(pathname: string, href: string): boolean {
   if (href === "/") {
     return pathname === "/";
   }
-  return pathname.startsWith(href.split("/").slice(0, 2).join("/"));
+  // "/spots" sekmesi mera detay sayfalarında ("/spot/…") da etkin görünür
+  return pathname.startsWith(href === "/spots" ? "/spot" : href);
 }
 
-/** Üst gezinme çubuğu: masaüstünde sekmeler + kullanıcı menüsü, mobilde kaydırılabilir sekmeler. */
+/** Üst gezinme çubuğu: masaüstünde sekmeler + kullanıcı menüsü. Mobilde gezinme alt çubuktadır (BottomNav). */
 export default function NavBar() {
   const { user, guestProfile, isGuest } = useAuth();
   const pathname = usePathname();
@@ -91,18 +92,6 @@ export default function NavBar() {
           </div>
         </div>
 
-        <nav aria-label="Mobil gezinme" className="flex items-center gap-2 overflow-x-auto pb-3 lg:hidden">
-          {NAV_ITEMS.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={isActive(pathname, item.href) ? "page" : undefined}
-              className={`nav-tab whitespace-nowrap ${isActive(pathname, item.href) ? "nav-tab-active" : "nav-tab-inactive"}`}
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
       </div>
     </header>
   );

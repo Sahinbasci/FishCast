@@ -1,0 +1,12 @@
+{
+ "spotId": "bebek",
+ "spotName": "Bebek",
+ "period": "24h",
+ "totalReports": 1,
+ "speciesCounts": {
+  "istavrit": 12
+ },
+ "techniqueCounts": {
+  "lrf": 1
+ }
+}

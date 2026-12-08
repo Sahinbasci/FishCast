@@ -159,3 +159,50 @@ class LiveReportEvent(ApiModel):
     avg_size: str
     technique: TechniqueId
     timestamp: datetime
+
+
+# --- İstatistikler ---
+
+
+class SpotStat(ApiModel):
+    """Bir meranın rapor/balık toplamı."""
+
+    spot_id: str
+    spot_name_tr: str
+    reports: int
+    fish: int
+
+
+class UserStats(ApiModel):
+    """`GET /reports/user/stats` — kişinin av günlüğü özeti."""
+
+    total_reports: int
+    total_fish: int
+    active_days: int = Field(description="Rapor bırakılan farklı gün sayısı")
+    largest_avg_size_cm: int | None = Field(description="Raporlardaki en büyük ortalama boy")
+    first_report_at: datetime | None
+    last_report_at: datetime | None
+    species_counts: dict[str, int] = Field(description="Tür → toplam adet")
+    technique_counts: dict[str, int] = Field(description="Teknik → rapor sayısı")
+    top_spots: list[SpotStat] = Field(description="En çok rapor bırakılan 5 mera")
+
+
+class DailyCount(ApiModel):
+    """Bir günün rapor sayısı (İstanbul gününe göre)."""
+
+    date: str
+    reports: int
+    fish: int
+
+
+class CommunityStats(ApiModel):
+    """`GET /stats/community` — anonim topluluk özeti (kişisel veri içermez)."""
+
+    period_days: int
+    total_reports: int
+    total_fish: int
+    active_spots: int
+    species_counts: dict[str, int]
+    technique_counts: dict[str, int]
+    top_spots: list[SpotStat]
+    daily: list[DailyCount] = Field(description="Dönemin her günü, eskiden yeniye (boş günler 0)")

@@ -1,12 +1,30 @@
 # INSTRUCTIONS.md — FishCast Project
 
-> Contract Version: 1.5.0 | API 2.0.0 | 2026-12-08
+> Contract Version: 1.6.0 | API 2.1.0 | 2026-12-08
 >
 > CEN 3001 Advanced Computer Programming — FastAPI dönem projesi
 
 ## Proje
 **FishCast** — Istanbul kıyı balıkçıları için veri temelli av karar destek sistemi.
 MVP: 3 hafta. Kural motoru balıkçı feedback'iyle agresif iterate edilecek.
+
+## Changelog v2.1.0 / contract 1.6.0 (2026-12-08) — Canlı deniz verisi, görünüm, istatistikler
+- **Canlı deniz verisi:** su sıcaklığı ve dalga yüksekliği anahtarsız **Open-Meteo Marine** API'sinden gelir
+  (sıra: Stormglass anahtarı varsa o → Open-Meteo Marine → veritabanı önbelleği → aylık ortalama).
+  Production'da `dataQuality` artık `live`.
+- **Gerçek gün aralıkları:** `daySummary` rüzgâr ve sıcaklık aralıkları saatlik tahminin gerçek min/maks değerleridir (eskiden ± tahmin).
+- **Yeni uç `GET /decision/outlook?days=1..5`:** saatlik hava + deniz tahminiyle gün başına üç dilimde (07:00, 13:00, 19:00)
+  aynı karar motoru çalışır; `status` (go / marginal / nogo), `bestSlot`, `confidence0to1`. 30 dk önbellek, tahmin servisi yoksa **503**.
+- **Yeni uç `GET /reports/user/stats`:** kişinin (kullanıcı ya da misafir) av günlüğü özeti — SQL toplama sorguları.
+- **Yeni uç `GET /stats/community?days=1..30`:** anonim topluluk özeti, İstanbul gününe göre günlük dağılım.
+- **Alembic göçleri:** `create_all` yerine açılışta `alembic upgrade head`; Postgres'te advisory lock ile eşzamanlı açılış güvenli.
+  Göç öncesi kurulmuş veritabanı (tablolar var, `alembic_version` yok) temel sürüme damgalanır.
+- **Güvenlik başlıkları:** `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` her yanıtta.
+- **Sözleşme güvencesi:** `backend/scripts/export_contract_samples.py` gerçek API yanıtlarını dışa aktarır;
+  frontend Jest testleri bu örnekleri Zod şemalarına karşı doğrular. CI, göçleri gerçek Postgres 17 üzerinde de çalıştırır.
+- **Frontend:** Meralar sayfası (`/spots`), 3 günlük görünüm, topluluk nabzı, favoriler satırı, av günlüğü istatistikleri,
+  mobil alt sekme çubuğu, bildirimler, onay pencereleri, iskelet ekranlar, 404/hata sayfaları, PWA manifest.
+- **Sayılar:** 33 uç, 307 backend testi (%91 kapsam), 34 frontend testi.
 
 ## Changelog v2.0.0 / contract 1.5.0 (2026-12-08) — FastAPI yeniden yapılandırma
 - **Uygulama fabrikası:** `create_app(settings)`; testler bellek içi DB ile bağımsız örnekler kurar.
@@ -109,7 +127,7 @@ MVP: 3 hafta. Kural motoru balıkçı feedback'iyle agresif iterate edilecek.
 - **Database:** SQLite (yerel/test) · Postgres — Neon (production)
 - **Auth:** OAuth2 parola akışı + JWT (backend); misafir modu
 - **Hosting:** Vercel — frontend `fish-cast.vercel.app`, API `fishcast-api.vercel.app` (Frankfurt) + Neon Postgres
-- **Data:** Open-Meteo (hava), Stormglass (su sıcaklığı/dalga), custom solunar (ephem)
+- **Data:** Open-Meteo (hava), Open-Meteo Marine (su sıcaklığı/dalga; Stormglass isteğe bağlı), custom solunar (ephem)
 
 ## Proje Yapısı
 ```
@@ -171,8 +189,8 @@ Derivation: `SCORING_ENGINE.md § Mode Derivation`. MVP heuristic — bilimsel k
 | `pressureHpa` | hPa | Open-Meteo |
 | `pressureChange3hHpa` | hPa | Computed |
 | `airTempC` | °C | Open-Meteo |
-| `seaTempC` | °C | Stormglass |
-| `waveHeightM` | m | Stormglass |
+| `seaTempC` | °C | Open-Meteo Marine (Stormglass isteğe bağlı) |
+| `waveHeightM` | m | Open-Meteo Marine (Stormglass isteğe bağlı) |
 | `cloudCoverPct` | 0-100% | Open-Meteo |
 
 > Normalization: `services/weather.py` tek noktada. m/s→km/h: ×3.6, °F→°C: (F-32)×5/9.

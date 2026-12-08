@@ -1,0 +1,350 @@
+{
+ "meta": {
+  "contractVersion": "1.6.0",
+  "generatedAt": "2026-12-08T15:22:49.318770+00:00",
+  "timezone": "Europe/Istanbul"
+ },
+ "daySummary": {
+  "windSpeedKmhMin": 7.0,
+  "windSpeedKmhMax": 15.0,
+  "windDirDeg": 45.0,
+  "windDirectionTR": "poyraz",
+  "pressureHpa": 1015.0,
+  "pressureChange3hHpa": -0.5,
+  "pressureTrend": "stable",
+  "airTempCMin": 12.0,
+  "airTempCMax": 18.0,
+  "seaTempC": 11.0,
+  "cloudCoverPct": 40.0,
+  "waveHeightM": 0.3,
+  "dataQuality": "fallback",
+  "dataIssues": [
+   "OFFLINE_MODE: fixture verisi kullaniliyor"
+  ]
+ },
+ "bestWindows": [
+  {
+   "startLocal": "11:22",
+   "endLocal": "13:22",
+   "score0to100": 85,
+   "confidence0to1": 1.0,
+   "reasonsTR": [
+    "Major solunar periyodu",
+    "İdeal rüzgar koşulları"
+   ]
+  },
+  {
+   "startLocal": "23:47",
+   "endLocal": "01:47",
+   "score0to100": 85,
+   "confidence0to1": 1.0,
+   "reasonsTR": [
+    "Major solunar periyodu",
+    "İdeal rüzgar koşulları"
+   ]
+  },
+  {
+   "startLocal": "07:25",
+   "endLocal": "08:25",
+   "score0to100": 65,
+   "confidence0to1": 0.6,
+   "reasonsTR": [
+    "Minor solunar periyodu"
+   ]
+  },
+  {
+   "startLocal": "16:16",
+   "endLocal": "17:16",
+   "score0to100": 65,
+   "confidence0to1": 0.6,
+   "reasonsTR": [
+    "Minor solunar periyodu"
+   ]
+  }
+ ],
+ "regions": [
+  {
+   "regionId": "avrupa",
+   "recommendedSpot": {
+    "spotId": "emirgan",
+    "nameTR": "Emirgan",
+    "spotWindBandKmhMin": 5.0,
+    "spotWindBandKmhMax": 20.0,
+    "whyTR": [
+     "Karagöz spin ile tutulmaz — LRF/yemli dip dene.",
+     "Soğuk su — çinekop/sarıkanat yeme geç.",
+     "Pelajik koridorda — göçmen türler geçişte"
+    ],
+    "targets": [
+     {
+      "speciesId": "cinekop",
+      "speciesNameTR": "Çinekop",
+      "score0to100": 88,
+      "confidence0to1": 0.4,
+      "mode": "chasing",
+      "bestWindowIndex": 0
+     },
+     {
+      "speciesId": "sarikanat",
+      "speciesNameTR": "Sarıkanat",
+      "score0to100": 88,
+      "confidence0to1": 0.4,
+      "mode": "chasing",
+      "bestWindowIndex": 0
+     },
+     {
+      "speciesId": "istavrit",
+      "speciesNameTR": "İstavrit",
+      "score0to100": 81,
+      "confidence0to1": 0.35,
+      "mode": "chasing",
+      "bestWindowIndex": 0
+     },
+     {
+      "speciesId": "karagoz",
+      "speciesNameTR": "Karagöz",
+      "score0to100": 69,
+      "confidence0to1": 0.35,
+      "mode": "chasing",
+      "bestWindowIndex": 0
+     }
+    ],
+    "recommendedTechniques": [
+     {
+      "techniqueId": "yemli_dip",
+      "techniqueNameTR": "Yemli Dip",
+      "setupHintTR": null
+     },
+     {
+      "techniqueId": "kursun_arkasi",
+      "techniqueNameTR": "Kurşun Arkası",
+      "setupHintTR": null
+     },
+     {
+      "techniqueId": "lrf",
+      "techniqueNameTR": "LRF",
+      "setupHintTR": null
+     }
+    ],
+    "avoidTechniques": [
+     {
+      "techniqueId": "spin",
+      "techniqueNameTR": "Spin",
+      "reasonTR": "Kural gereği kaçınılmalı"
+     },
+     {
+      "techniqueId": "shore_jig",
+      "techniqueNameTR": "Shore Jig",
+      "reasonTR": "Kural gereği kaçınılmalı"
+     },
+     {
+      "techniqueId": "capari",
+      "techniqueNameTR": "Çapari",
+      "reasonTR": "Kural gereği kaçınılmalı"
+     }
+    ],
+    "reportSignals24h": {
+     "spotId": "emirgan",
+     "totalReports": 0,
+     "speciesCounts": {},
+     "techniqueCounts": {},
+     "naturalBaitBias": false,
+     "notesTR": []
+    }
+   }
+  },
+  {
+   "regionId": "anadolu",
+   "recommendedSpot": {
+    "spotId": "kandilli",
+    "nameTR": "Kandilli-Çubuklu",
+    "spotWindBandKmhMin": 5.0,
+    "spotWindBandKmhMax": 20.0,
+    "whyTR": [
+     "Karagöz spin ile tutulmaz — LRF/yemli dip dene.",
+     "Soğuk su — çinekop/sarıkanat yeme geç.",
+     "Pelajik koridorda — göçmen türler geçişte"
+    ],
+    "targets": [
+     {
+      "speciesId": "cinekop",
+      "speciesNameTR": "Çinekop",
+      "score0to100": 88,
+      "confidence0to1": 0.4,
+      "mode": "chasing",
+      "bestWindowIndex": 0
+     },
+     {
+      "speciesId": "sarikanat",
+      "speciesNameTR": "Sarıkanat",
+      "score0to100": 88,
+      "confidence0to1": 0.4,
+      "mode": "chasing",
+      "bestWindowIndex": 0
+     },
+     {
+      "speciesId": "istavrit",
+      "speciesNameTR": "İstavrit",
+      "score0to100": 81,
+      "confidence0to1": 0.35,
+      "mode": "chasing",
+      "bestWindowIndex": 0
+     },
+     {
+      "speciesId": "karagoz",
+      "speciesNameTR": "Karagöz",
+      "score0to100": 69,
+      "confidence0to1": 0.35,
+      "mode": "chasing",
+      "bestWindowIndex": 0
+     }
+    ],
+    "recommendedTechniques": [
+     {
+      "techniqueId": "yemli_dip",
+      "techniqueNameTR": "Yemli Dip",
+      "setupHintTR": null
+     },
+     {
+      "techniqueId": "kursun_arkasi",
+      "techniqueNameTR": "Kurşun Arkası",
+      "setupHintTR": null
+     },
+     {
+      "techniqueId": "lrf",
+      "techniqueNameTR": "LRF",
+      "setupHintTR": null
+     }
+    ],
+    "avoidTechniques": [
+     {
+      "techniqueId": "spin",
+      "techniqueNameTR": "Spin",
+      "reasonTR": "Kural gereği kaçınılmalı"
+     },
+     {
+      "techniqueId": "shore_jig",
+      "techniqueNameTR": "Shore Jig",
+      "reasonTR": "Kural gereği kaçınılmalı"
+     },
+     {
+      "techniqueId": "capari",
+      "techniqueNameTR": "Çapari",
+      "reasonTR": "Kural gereği kaçınılmalı"
+     }
+    ],
+    "reportSignals24h": {
+     "spotId": "kandilli",
+     "totalReports": 0,
+     "speciesCounts": {},
+     "techniqueCounts": {},
+     "naturalBaitBias": false,
+     "notesTR": []
+    }
+   }
+  },
+  {
+   "regionId": "city_belt",
+   "recommendedSpot": {
+    "spotId": "sarayburnu",
+    "nameTR": "Sarayburnu",
+    "spotWindBandKmhMin": 5.0,
+    "spotWindBandKmhMax": 20.0,
+    "whyTR": [
+     "Karagöz spin ile tutulmaz — LRF/yemli dip dene.",
+     "Soğuk su — çinekop/sarıkanat yeme geç.",
+     "Pelajik koridorda — göçmen türler geçişte"
+    ],
+    "targets": [
+     {
+      "speciesId": "istavrit",
+      "speciesNameTR": "İstavrit",
+      "score0to100": 91,
+      "confidence0to1": 0.35,
+      "mode": "chasing",
+      "bestWindowIndex": 0
+     },
+     {
+      "speciesId": "cinekop",
+      "speciesNameTR": "Çinekop",
+      "score0to100": 88,
+      "confidence0to1": 0.4,
+      "mode": "chasing",
+      "bestWindowIndex": 0
+     },
+     {
+      "speciesId": "sarikanat",
+      "speciesNameTR": "Sarıkanat",
+      "score0to100": 88,
+      "confidence0to1": 0.4,
+      "mode": "chasing",
+      "bestWindowIndex": 0
+     },
+     {
+      "speciesId": "karagoz",
+      "speciesNameTR": "Karagöz",
+      "score0to100": 61,
+      "confidence0to1": 0.35,
+      "mode": "chasing",
+      "bestWindowIndex": 0
+     }
+    ],
+    "recommendedTechniques": [
+     {
+      "techniqueId": "capari",
+      "techniqueNameTR": "Çapari",
+      "setupHintTR": null
+     },
+     {
+      "techniqueId": "yemli_dip",
+      "techniqueNameTR": "Yemli Dip",
+      "setupHintTR": null
+     },
+     {
+      "techniqueId": "kursun_arkasi",
+      "techniqueNameTR": "Kurşun Arkası",
+      "setupHintTR": null
+     }
+    ],
+    "avoidTechniques": [
+     {
+      "techniqueId": "spin",
+      "techniqueNameTR": "Spin",
+      "reasonTR": "Kural gereği kaçınılmalı"
+     }
+    ],
+    "reportSignals24h": {
+     "spotId": "sarayburnu",
+     "totalReports": 0,
+     "speciesCounts": {},
+     "techniqueCounts": {},
+     "naturalBaitBias": false,
+     "notesTR": []
+    }
+   }
+  }
+ ],
+ "noGo": {
+  "isNoGo": false,
+  "reasonsTR": [],
+  "shelteredExceptions": []
+ },
+ "health": {
+  "status": "bad",
+  "reasonsCode": [
+   "data_quality_fallback",
+   "provider_issue"
+  ],
+  "reasonsTR": [
+   "OFFLINE_MODE: fixture verisi kullaniliyor"
+  ],
+  "reasons": [
+   "OFFLINE_MODE: fixture verisi kullaniliyor"
+  ],
+  "normalized": {
+   "windSpeedKmhRaw": 10.0,
+   "windCardinalDerived": "NE",
+   "pressureTrendDerived": "stable"
+  }
+ }
+}

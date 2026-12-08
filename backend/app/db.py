@@ -1,7 +1,8 @@
 """Veritabanı motoru ve oturum yönetimi (SQLModel / SQLAlchemy).
 
 Yerelde SQLite dosyası (`backend/.runtime/fishcast.db`), production'da
-Postgres (Neon) kullanılır. Şema `SQLModel.metadata.create_all` ile kurulur.
+Postgres (Neon) kullanılır. Şema Alembic migration'larıyla yönetilir
+(`app/migrations`); uygulama açılışta `run_migrations` ile günceller.
 """
 
 from __future__ import annotations
@@ -13,11 +14,10 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import Request
-from sqlalchemy import DateTime, Engine, event
-from sqlalchemy.exc import IntegrityError, ProgrammingError
+from sqlalchemy import DateTime, Engine, event, inspect, text
 from sqlalchemy.pool import NullPool, StaticPool
 from sqlalchemy.types import TypeDecorator
-from sqlmodel import Session, SQLModel, create_engine
+from sqlmodel import Session, create_engine
 
 logger = logging.getLogger(__name__)
 
@@ -85,18 +85,46 @@ def create_db_engine(database_url: str) -> Engine:
     )
 
 
-def init_db(engine: Engine) -> None:
-    """Tabloları (yoksa) oluşturur."""
-    # Tablo sınıflarının metadata'ya kaydolması için import gerekli.
-    from app.models import tables  # noqa: F401
+MIGRATIONS_DIR = Path(__file__).parent / "migrations"
+BASELINE_REVISION = "0001"
+# Postgres'te aynı anda açılan instance'ların migration'ı sırayla çalıştırması için kilit anahtarı
+_MIGRATION_LOCK_KEY = 4_815_162_342
 
-    try:
-        SQLModel.metadata.create_all(engine)
-    except (ProgrammingError, IntegrityError):
-        # Sunucusuz ortamda aynı anda soğuk başlayan iki instance aynı tabloyu
-        # oluşturmaya çalışabilir; ikinci deneme mevcut tabloları görüp geçer.
-        logger.warning("Şema kurulumu yarışı algılandı, yeniden deneniyor", exc_info=True)
-        SQLModel.metadata.create_all(engine)
+
+def run_migrations(engine: Engine) -> None:
+    """Şemayı Alembic ile en güncel sürüme getirir (uygulama açılışında çağrılır).
+
+    - Boş veritabanı: tüm migration'lar sırayla uygulanır.
+    - API 2.0'dan kalan veritabanı (tablolar `create_all` ile kurulmuş, sürüm kaydı yok):
+      mevcut şema ilk migration'a denk olduğundan o sürüme *damgalanır*, sonra yenileri uygulanır.
+    - Güncel veritabanı: hiçbir şey yapılmaz.
+
+    Tek bir işlem (transaction) içinde çalışır. Postgres'te işlem süresince tutulan
+    bir "advisory lock", sunucusuz ortamda aynı anda soğuk başlayan instance'ların
+    aynı migration'ı iki kez çalıştırmasını engeller.
+    """
+    from alembic import command
+    from alembic.config import Config
+
+    logging.getLogger("alembic.runtime.plugins").setLevel(logging.WARNING)  # açılış loglarını sade tut
+    config = Config()
+    config.set_main_option("script_location", str(MIGRATIONS_DIR))
+
+    with engine.begin() as connection:
+        if engine.dialect.name == "postgresql":
+            connection.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": _MIGRATION_LOCK_KEY})
+        config.attributes["connection"] = connection
+
+        existing = set(inspect(connection).get_table_names())
+        if "alembic_version" not in existing and "users" in existing:
+            logger.info("Sürüm kaydı olmayan mevcut şema bulundu; %s sürümüne damgalanıyor", BASELINE_REVISION)
+            command.stamp(config, BASELINE_REVISION)
+        command.upgrade(config, "head")
+
+
+def init_db(engine: Engine) -> None:
+    """Geriye dönük uyum için: `run_migrations` ile aynı."""
+    run_migrations(engine)
 
 
 def get_session(request: Request) -> Iterator[Session]:

@@ -344,3 +344,90 @@ export const LiveReportEventSchema = z.object({
   technique: TechniqueId,
   timestamp: z.string(),
 });
+
+// === OUTLOOK (API 2.1) — önümüzdeki günler ===
+export const OutlookSlotId = z.enum(["sabah", "ogle", "aksam"]);
+
+export const OutlookLead = z.object({
+  spotId: z.string(),
+  nameTR: z.string(),
+  regionId: RegionId,
+  speciesId: SpeciesId,
+  speciesNameTR: z.string(),
+  score0to100: z.number(),
+  techniqueId: TechniqueId.nullable().optional(),
+  techniqueNameTR: z.string().nullable().optional(),
+});
+
+export const OutlookSlot = z.object({
+  slot: OutlookSlotId,
+  labelTR: z.string(),
+  timeLocal: z.string(),
+  isNoGo: z.boolean(),
+  reasonsTR: z.array(z.string()),
+  lead: OutlookLead.nullable(),
+  windSpeedKmh: z.number(),
+  windDirectionTR: z.string(),
+  airTempC: z.number(),
+  seaTempC: z.number().nullable(),
+});
+
+export const OutlookDay = z.object({
+  date: z.string(),
+  status: z.enum(["go", "marginal", "nogo"]),
+  bestSlot: OutlookSlotId.nullable(),
+  confidence0to1: z.number(),
+  windSpeedKmhMin: z.number().nullable(),
+  windSpeedKmhMax: z.number().nullable(),
+  airTempCMin: z.number().nullable(),
+  airTempCMax: z.number().nullable(),
+  dataQuality: DataQuality,
+  dataIssues: z.array(z.string()),
+  slots: z.array(OutlookSlot),
+});
+
+export const OutlookResponse = z.object({
+  meta: DecisionMeta,
+  days: z.array(OutlookDay),
+});
+
+// === STATS (API 2.1) ===
+export const SpotStat = z.object({
+  spotId: z.string(),
+  spotNameTR: z.string(),
+  reports: z.number(),
+  fish: z.number(),
+});
+
+export const UserStatsSchema = z.object({
+  totalReports: z.number(),
+  totalFish: z.number(),
+  activeDays: z.number(),
+  largestAvgSizeCm: z.number().nullable(),
+  firstReportAt: z.string().nullable(),
+  lastReportAt: z.string().nullable(),
+  speciesCounts: z.record(z.string(), z.number()),
+  techniqueCounts: z.record(z.string(), z.number()),
+  topSpots: z.array(SpotStat),
+});
+
+export const CommunityStatsSchema = z.object({
+  periodDays: z.number(),
+  totalReports: z.number(),
+  totalFish: z.number(),
+  activeSpots: z.number(),
+  speciesCounts: z.record(z.string(), z.number()),
+  techniqueCounts: z.record(z.string(), z.number()),
+  topSpots: z.array(SpotStat),
+  daily: z.array(z.object({ date: z.string(), reports: z.number(), fish: z.number() })),
+});
+
+/** GET /reports/spot/{id} — kimliksiz istekte dönen anonim özet */
+export const SpotAggregateSchema = z.object({
+  spotId: z.string(),
+  spotName: z.string(),
+  period: z.string(),
+  totalReports: z.number(),
+  speciesCounts: z.record(z.string(), z.number()),
+  techniqueCounts: z.record(z.string(), z.number()),
+});

@@ -1,0 +1,48 @@
+{
+ "userId": "1",
+ "identityType": "user",
+ "displayName": "Örnek",
+ "reports": [
+  {
+   "species": "cinekop",
+   "quantity": 4,
+   "avgSize": "21cm",
+   "technique": "yemli_dip",
+   "bait": "midye",
+   "notes": null,
+   "photoUrl": null,
+   "id": "9385b55676d6443081b6147b607cdcdc",
+   "userId": "1",
+   "identityType": "user",
+   "displayName": "Örnek",
+   "spotId": "tarabya",
+   "spotNameTR": "Tarabya",
+   "timestamp": "2026-12-08T15:22:49.307098Z",
+   "createdAt": "2026-12-08T15:22:49.307098Z",
+   "updatedAt": null,
+   "verified": false
+  },
+  {
+   "species": "istavrit",
+   "quantity": 12,
+   "avgSize": "17cm",
+   "technique": "lrf",
+   "bait": null,
+   "notes": "Örnek not",
+   "photoUrl": null,
+   "id": "b27f2e27da044881af399f2d18c8c818",
+   "userId": "1",
+   "identityType": "user",
+   "displayName": "Örnek",
+   "spotId": "bebek",
+   "spotNameTR": "Bebek",
+   "timestamp": "2026-12-08T15:22:49.303904Z",
+   "createdAt": "2026-12-08T15:22:49.303904Z",
+   "updatedAt": null,
+   "verified": false
+  }
+ ],
+ "totalCount": 2,
+ "limit": 50,
+ "offset": 0
+}

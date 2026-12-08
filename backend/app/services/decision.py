@@ -407,6 +407,13 @@ def _collect_region_techniques(
     return recommended[:3], avoided
 
 
+def _real_or(value: Any, fallback: float) -> float:
+    """Gerçek tahmin değeri sayıysa onu, değilse (eski tahmini) yedeği döner."""
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return float(value)
+    return fallback
+
+
 def generate_decision(
     spots: list[SpotOut],
     weather: WeatherData,
@@ -417,6 +424,7 @@ def generate_decision(
     scoring_config: dict[str, Any] | None = None,
     seasonality_config: dict[str, Any] | None = None,
     trace_level: str = "none",
+    telemetry: bool = True,
 ) -> dict[str, Any]:
     """Decision Output v1.3.2.
 
@@ -555,15 +563,15 @@ def generate_decision(
 
     # Day summary
     day_summary = {
-        "windSpeedKmhMin": round(max(0, weather.wind_speed_kmh - 3)),
-        "windSpeedKmhMax": round(weather.wind_speed_kmh + 5),
+        "windSpeedKmhMin": round(_real_or(getattr(weather, "wind_speed_kmh_min", None), max(0, weather.wind_speed_kmh - 3))),
+        "windSpeedKmhMax": round(_real_or(getattr(weather, "wind_speed_kmh_max", None), weather.wind_speed_kmh + 5)),
         "windDirDeg": weather.wind_dir_deg,
         "windDirectionTR": weather.wind_direction_tr,
         "pressureHpa": weather.pressure_hpa,
         "pressureChange3hHpa": weather.pressure_change_3h_hpa,
         "pressureTrend": weather.pressure_trend.value,
-        "airTempCMin": round(weather.air_temp_c - 3),
-        "airTempCMax": round(weather.air_temp_c + 3),
+        "airTempCMin": round(_real_or(getattr(weather, "air_temp_c_min", None), weather.air_temp_c - 3)),
+        "airTempCMax": round(_real_or(getattr(weather, "air_temp_c_max", None), weather.air_temp_c + 3)),
         "seaTempC": weather.sea_temp_c,
         "cloudCoverPct": weather.cloud_cover_pct,
         "waveHeightM": weather.wave_height_m,
@@ -592,7 +600,8 @@ def generate_decision(
     }
 
     # Telemetry (v1.3.2)
-    latency_ms = round((time.monotonic() - t0) * 1000, 1)
-    log_decision_event(decision, latency_ms)
+    if telemetry:
+        latency_ms = round((time.monotonic() - t0) * 1000, 1)
+        log_decision_event(decision, latency_ms)
 
     return decision

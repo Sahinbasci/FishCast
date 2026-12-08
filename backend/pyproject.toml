@@ -1,11 +1,12 @@
 [project]
 name = "fishcast-api"
-version = "2.0.0"
+version = "2.1.0"
 description = "FishCast — İstanbul kıyı balıkçılığı karar destek API'si (FastAPI)"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi[standard]>=0.165,<1.0",
     "sqlmodel>=0.0.50",
+    "alembic>=1.16,<2",
     "pydantic-settings>=2.16,<3",
     "pyjwt>=2.15,<3",
     "pwdlib[argon2]>=0.4,<1",

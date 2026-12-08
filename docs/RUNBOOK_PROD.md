@@ -1,6 +1,6 @@
 # FishCast Production Runbook
 
-> API 2.0.0 · contract 1.5.0 · 2026-12-08 · Barındırma: **Vercel + Neon Postgres**
+> API 2.1.0 · contract 1.6.0 · 2026-12-08 · Barındırma: **Vercel + Neon Postgres**
 
 ## Adresler
 
@@ -17,12 +17,12 @@
 | Değişken | Kaynak | Not |
 |---|---|---|
 | `DATABASE_URL` | Neon entegrasyonu | Havuzlu (PgBouncer) bağlantı — uygulama sorguları |
-| `DATABASE_URL_UNPOOLED` | Neon entegrasyonu | Doğrudan bağlantı — açılışta şema kurulumu |
+| `DATABASE_URL_UNPOOLED` | Neon entegrasyonu | Doğrudan bağlantı — açılışta Alembic göçleri |
 | `SECRET_KEY` | Elle (gizli) | JWT imza anahtarı, ≥32 karakter. Değişirse tüm oturumlar düşer. |
 | `CRON_SECRET` | Elle (gizli) | Vercel Cron bunu `Authorization: Bearer` ile gönderir; uygulama `INTERNAL_SECRET` olarak okur |
 | `ENVIRONMENT` | Elle | `production` (zayıf anahtar / OFFLINE_MODE ile açılışı engeller) |
 | `TRUST_PROXY_HEADERS` | Elle | `true` — hız sınırı gerçek istemci IP'sine göre çalışır |
-| `STORMGLASS_API_KEY` | (isteğe bağlı) | Yoksa su sıcaklığı aylık ortalamadan gelir → `dataQuality: fallback` |
+| `STORMGLASS_API_KEY` | (isteğe bağlı) | Gerekmez: deniz verisi anahtarsız Open-Meteo Marine'den gelir. Tanımlıysa önce Stormglass denenir. |
 
 Frontend (`fish-cast`): `NEXT_PUBLIC_API_URL=https://fishcast-api.vercel.app/api/v1` (derleme anında gömülür; değişirse yeniden deploy gerekir).
 
@@ -42,8 +42,10 @@ vercel deploy --prod          # build: pyproject.toml → uv ile kurulum, Python
 
 1. `GET /api/v1/_meta` → `environment=production`, `offlineMode=false`, `databaseBackend=postgresql`, `buildSha` = son commit.
 2. `GET /api/v1/health` → `status=ok`, `database=ok`.
-3. `GET /api/v1/decision/today` → 3 bölge, `meta.contractVersion=1.5.0`.
-4. `GET /api/v1/internal/calculate-scores` (anahtarsız) → **403**.
+3. `GET /api/v1/decision/today` → 3 bölge, `meta.contractVersion=1.6.0`, `daySummary.dataQuality=live`.
+4. `GET /api/v1/decision/outlook?days=3` → 3 gün × 3 dilim.
+5. `GET /api/v1/stats/community` → `periodDays=7`, 7 günlük `daily` dizisi.
+6. `GET /api/v1/internal/calculate-scores` (anahtarsız) → **403**.
 
 ## Zamanlanmış iş (Vercel Cron)
 
@@ -58,7 +60,8 @@ vercel deploy --prod          # build: pyproject.toml → uv ile kurulum, Python
 |---|---|
 | 5xx / yavaş yanıt | `vercel logs fishcast-api.vercel.app` — her satırda `rid=<X-Request-ID>`; hata yanıtındaki istek kimliğiyle eşleştirin |
 | `health.database = unavailable` | Neon panelinde compute durumu (ücretsiz planda boşta uyur, ilk istek ~1 sn gecikir) |
-| `dataQuality = fallback` | Open-Meteo erişilemiyor ya da `STORMGLASS_API_KEY` yok — `daySummary.dataIssues` nedeni yazar |
+| `dataQuality = fallback` | Open-Meteo (hava ya da deniz) erişilemiyor — `daySummary.dataIssues` nedeni yazar |
+| `/decision/outlook` → 503 | Open-Meteo tahmin servisi yanıt vermiyor; bugünün kararı etkilenmez, 30 dk içinde kendiliğinden düzelir |
 | 401 her istekte | `SECRET_KEY` değiştirildiyse eski token'lar geçersizdir; yeniden giriş gerekir |
 | 429 | Hız sınırı (giriş 10/dk, kayıt 5/dk, rapor 20/dk / IP) — `Retry-After` başlığına bakın |
 | Tarayıcıda CORS hatası | Origin `CORS_ALLOWED_ORIGINS` listesinde ya da `fish-cast(-*)?.vercel.app` regex'ine uymalı |
@@ -69,4 +72,11 @@ vercel deploy --prod          # build: pyproject.toml → uv ile kurulum, Python
 vercel rollback fishcast-api.vercel.app     # önceki production deploy'una döner
 ```
 
-Şema değişiklikleri yalnızca ekleme yönlüdür (`create_all`); geri alma veritabanını bozmaz.
+## Veritabanı göçleri (Alembic)
+
+- Uygulama her soğuk açılışta `alembic upgrade head` çalıştırır (`app/db.py::run_migrations`); elle adım gerekmez.
+- Postgres'te göç bir advisory lock altında çalışır: eşzamanlı açılan fonksiyon örnekleri birbirini bekler.
+- 2.0.0'dan kalan veritabanı (tablolar `create_all` ile kurulmuş) ilk 2.1.0 açılışında temel sürüm `0001`'e
+  **damgalanır**; tablo ya da veri değişmez. Kontrol: `SELECT version_num FROM alembic_version;` → `0001`.
+- Yeni göç yazarken: değişikliği ekleme yönlü tutun (yeni tablo / boş geçilebilir sütun). Böylece
+  `vercel rollback` ile eski koda dönmek veritabanını bozmaz.

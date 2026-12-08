@@ -1,8 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useSWRConfig } from "swr";
 import useSWRInfinite from "swr/infinite";
 import CatchItem from "@/components/report/CatchItem";
+import CatchStats from "@/components/report/CatchStats";
+import { SkeletonCards } from "@/components/ui/Skeleton";
 import InlineError from "@/components/ui/InlineError";
 import { ghostButtonClass, pillClass } from "@/components/ui/styles";
 import { useAuth } from "@/contexts/AuthContext";
@@ -27,11 +30,15 @@ export default function CatchesPage() {
   const total = data?.[0]?.totalCount ?? 0;
   const hasMore = reports.length < total;
 
-  const updatePages = (transform: (reports: CatchReportType[]) => CatchReportType[], delta = 0) =>
-    mutate(
+  const { mutate: mutateGlobal } = useSWRConfig();
+  const updatePages = async (transform: (reports: CatchReportType[]) => CatchReportType[], delta = 0) => {
+    await mutate(
       (pages) => pages?.map((page) => ({ ...page, reports: transform(page.reports), totalCount: page.totalCount + delta })),
       { revalidate: false },
     );
+    // Özet kartı ve topluluk istatistikleri de güncellensin
+    void mutateGlobal((key) => Array.isArray(key) && (key[0] === "user-stats" || key[0] === "stats/community"));
+  };
 
   if (authLoading) {
     return (
@@ -66,6 +73,8 @@ export default function CatchesPage() {
         </div>
       </section>
 
+      {identityKey && <CatchStats identity={identity} identityKey={identityKey} />}
+
       {error ? (
         <InlineError
           title="Raporlar yüklenemedi"
@@ -74,15 +83,14 @@ export default function CatchesPage() {
           onAction={() => void mutate()}
         />
       ) : isLoading ? (
-        <div className="card p-8 text-center">
-          <div className="mx-auto mb-3 h-6 w-6 animate-spin rounded-full border-2 border-white/40 border-t-white" />
-          <p className="text-sm text-[var(--text-muted)]">Kayıtlar yükleniyor...</p>
+        <div role="status" aria-label="Kayıtlar yükleniyor" className="grid gap-3">
+          <SkeletonCards count={3} className="h-32 rounded-[var(--radius-xl)]" />
         </div>
       ) : reports.length === 0 ? (
         <div className="card p-8 text-center">
           <p className="text-[var(--text-muted)]">Henüz bu kimlikle rapor bırakılmamış.</p>
-          <Link href="/spot/tarabya" className="mt-2 inline-block text-sm text-[var(--blue-light)] hover:text-[var(--blue-bright)]">
-            Bir meraya git ve ilk raporunu bırak →
+          <Link href="/spots" className="mt-2 inline-block text-sm text-[var(--blue-light)] hover:text-[var(--blue-bright)]">
+            Bir mera seç ve ilk raporunu bırak →
           </Link>
         </div>
       ) : (

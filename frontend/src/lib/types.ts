@@ -30,6 +30,12 @@ import {
   TokenSchema,
   FavoriteSchema,
   LiveReportEventSchema,
+  OutlookResponse,
+  OutlookDay,
+  OutlookSlot,
+  UserStatsSchema,
+  CommunityStatsSchema,
+  SpotAggregateSchema,
 } from "./schemas";
 
 export type DecisionResponseType = z.infer<typeof DecisionResponse>;
@@ -58,3 +64,9 @@ export type UserType = z.infer<typeof UserSchema>;
 export type TokenType = z.infer<typeof TokenSchema>;
 export type FavoriteType = z.infer<typeof FavoriteSchema>;
 export type LiveReportEventType = z.infer<typeof LiveReportEventSchema>;
+export type OutlookResponseType = z.infer<typeof OutlookResponse>;
+export type OutlookDayType = z.infer<typeof OutlookDay>;
+export type OutlookSlotType = z.infer<typeof OutlookSlot>;
+export type UserStatsType = z.infer<typeof UserStatsSchema>;
+export type CommunityStatsType = z.infer<typeof CommunityStatsSchema>;
+export type SpotAggregateType = z.infer<typeof SpotAggregateSchema>;

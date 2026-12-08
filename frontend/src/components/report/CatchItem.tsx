@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
 import FormMessage from "@/components/ui/FormMessage";
+import { useToast } from "@/components/ui/Toast";
 import { dangerButtonClass, ghostButtonClass, inputClass, primaryButtonClass, primaryButtonStyle } from "@/components/ui/styles";
 import { deleteReport, getErrorMessage, updateReport, type IdentityHeaders } from "@/lib/api";
 import { SPECIES_NAMES_TR, TECHNIQUE_NAMES_TR } from "@/lib/constants";
@@ -26,6 +28,8 @@ export default function CatchItem({ entry, identity, onChanged, onDeleted, onAut
   const [notes, setNotes] = useState(entry.notes ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const confirm = useConfirm();
+  const toast = useToast();
 
   const run = async (action: () => Promise<void>) => {
     setBusy(true);
@@ -48,13 +52,21 @@ export default function CatchItem({ entry, identity, onChanged, onDeleted, onAut
       );
       onChanged({ ...entry, ...updated });
       setEditing(false);
+      toast.success("Rapor güncellendi.");
     });
 
-  const remove = () => {
-    if (!window.confirm("Bu rapor kalıcı olarak silinsin mi?")) return;
-    void run(async () => {
+  const remove = async () => {
+    const approved = await confirm({
+      title: "Rapor silinsin mi?",
+      message: "Bu av raporu kalıcı olarak silinecek ve topluluk özetinden çıkarılacak.",
+      confirmLabel: "Raporu sil",
+      danger: true,
+    });
+    if (!approved) return;
+    await run(async () => {
       await deleteReport(entry.id!, identity);
       onDeleted(entry.id!);
+      toast.success("Rapor silindi.");
     });
   };
 
@@ -107,7 +119,7 @@ export default function CatchItem({ entry, identity, onChanged, onDeleted, onAut
             <button type="button" onClick={() => setEditing(true)} className={ghostButtonClass}>
               Düzenle
             </button>
-            <button type="button" onClick={remove} disabled={busy} className={dangerButtonClass}>
+            <button type="button" onClick={() => void remove()} disabled={busy} className={dangerButtonClass}>
               Sil
             </button>
           </div>

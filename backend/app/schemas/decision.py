@@ -176,3 +176,59 @@ class DecisionHistoryItem(ApiModel):
     data_quality: DataQuality
     is_no_go: bool
     regions: list[HistoryRegion]
+
+
+# --- Önümüzdeki günler görünümü (GET /decision/outlook) ---
+
+
+class OutlookLead(ApiModel):
+    """Bir zaman dilimi için tek satırlık öneri."""
+
+    spot_id: str
+    name_tr: str
+    region_id: RegionId
+    species_id: SpeciesId
+    species_name_tr: str
+    score_0to100: int = Field(ge=0, le=100)
+    technique_id: TechniqueId | None = None
+    technique_name_tr: str | None = None
+
+
+class OutlookSlot(ApiModel):
+    """Günün bir dilimi (sabah / öğle / akşam) için tahmine dayalı karar özeti."""
+
+    slot: Literal["sabah", "ogle", "aksam"]
+    label_tr: str
+    time_local: str = Field(examples=["07:00"])
+    is_no_go: bool
+    reasons_tr: list[str]
+    lead: OutlookLead | None = Field(description="NO-GO diliminde `null`")
+    wind_speed_kmh: float
+    wind_direction_tr: str
+    air_temp_c: float
+    sea_temp_c: float | None
+
+
+class OutlookDay(ApiModel):
+    """Bir günün görünümü."""
+
+    date: str = Field(examples=["2026-12-09"])
+    status: Literal["go", "marginal", "nogo"] = Field(
+        description="En iyi dilime göre: skor ≥ 70 → go, altı → marginal, tüm dilimler NO-GO → nogo"
+    )
+    best_slot: Literal["sabah", "ogle", "aksam"] | None
+    confidence_0to1: float = Field(ge=0, le=1, description="Gün uzaklaştıkça düşen tahmin güveni (sezgisel)")
+    wind_speed_kmh_min: float | None
+    wind_speed_kmh_max: float | None
+    air_temp_c_min: float | None
+    air_temp_c_max: float | None
+    data_quality: DataQuality
+    data_issues: list[str]
+    slots: list[OutlookSlot]
+
+
+class OutlookResponse(ApiModel):
+    """`GET /decision/outlook` — yarından başlayan günlerin görünümü."""
+
+    meta: DecisionMeta
+    days: list[OutlookDay]

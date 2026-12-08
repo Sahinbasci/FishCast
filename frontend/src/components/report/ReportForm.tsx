@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useSWRConfig } from "swr";
+import { useToast } from "@/components/ui/Toast";
 import FormMessage from "@/components/ui/FormMessage";
 import { inputClass } from "@/components/ui/styles";
 import { getErrorMessage, submitReport, toReportPayload } from "@/lib/api";
@@ -16,6 +18,8 @@ interface ReportFormProps {
 
 export default function ReportForm({ spotId, spotName }: ReportFormProps) {
   const { user, token, guestProfile, activateGuestMode, isGuest, handleAuthError } = useAuth();
+  const toast = useToast();
+  const { mutate } = useSWRConfig();
   const [species, setSpecies] = useState<ReportRequestType["species"] | "">("");
   const [technique, setTechnique] = useState<ReportRequestType["technique"] | "">("");
   const [quantity, setQuantity] = useState(1);
@@ -62,6 +66,12 @@ export default function ReportForm({ spotId, spotName }: ReportFormProps) {
       );
 
       setSubmitted(true);
+      toast.success("Rapor gönderildi; topluluk sinyali güncellendi.");
+      // Bu rapordan etkilenen tüm özetleri tazele
+      void mutate(
+        (key) =>
+          Array.isArray(key) && ["spot-aggregate", "stats/community", "user-stats", "my-reports"].includes(String(key[0])),
+      );
     } catch (err) {
       setError(
         handleAuthError(err)

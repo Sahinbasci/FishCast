@@ -1,0 +1,65 @@
+{
+ "periodDays": 7,
+ "totalReports": 2,
+ "totalFish": 16,
+ "activeSpots": 2,
+ "speciesCounts": {
+  "cinekop": 4,
+  "istavrit": 12
+ },
+ "techniqueCounts": {
+  "yemli_dip": 1,
+  "lrf": 1
+ },
+ "topSpots": [
+  {
+   "spotId": "bebek",
+   "spotNameTR": "Bebek",
+   "reports": 1,
+   "fish": 12
+  },
+  {
+   "spotId": "tarabya",
+   "spotNameTR": "Tarabya",
+   "reports": 1,
+   "fish": 4
+  }
+ ],
+ "daily": [
+  {
+   "date": "2026-12-02",
+   "reports": 0,
+   "fish": 0
+  },
+  {
+   "date": "2026-12-03",
+   "reports": 0,
+   "fish": 0
+  },
+  {
+   "date": "2026-12-04",
+   "reports": 0,
+   "fish": 0
+  },
+  {
+   "date": "2026-12-05",
+   "reports": 0,
+   "fish": 0
+  },
+  {
+   "date": "2026-12-06",
+   "reports": 0,
+   "fish": 0
+  },
+  {
+   "date": "2026-12-07",
+   "reports": 0,
+   "fish": 0
+  },
+  {
+   "date": "2026-12-08",
+   "reports": 2,
+   "fish": 16
+  }
+ ]
+}

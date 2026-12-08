@@ -6,8 +6,12 @@ import { z, type ZodType } from "zod";
 import { API_URL } from "./constants";
 import {
   CatchReportSchema,
+  CommunityStatsSchema,
   DecisionResponse,
   FavoriteSchema,
+  OutlookResponse,
+  SpotAggregateSchema,
+  UserStatsSchema,
   ReportRequest,
   ReportUpdateSchema,
   TokenSchema,
@@ -20,8 +24,12 @@ import {
 } from "./schemas";
 import type {
   CatchReportType,
+  CommunityStatsType,
   DecisionResponseType,
   FavoriteType,
+  OutlookResponseType,
+  SpotAggregateType,
+  UserStatsType,
   ReportRequestType,
   ReportUpdateType,
   TokenType,
@@ -341,4 +349,26 @@ export async function removeFavorite(token: string, spotId: string): Promise<voi
     method: "DELETE",
     headers: bearer(token),
   });
+}
+
+// === API 2.1: görünüm ve istatistikler ===
+
+/** GET /decision/outlook — yarından başlayan günlerin tahmine dayalı görünümü */
+export async function getOutlook(days = 3): Promise<OutlookResponseType> {
+  return fetchJSON(`/decision/outlook?days=${days}`, OutlookResponse);
+}
+
+/** GET /stats/community — anonim topluluk özeti */
+export async function getCommunityStats(days = 7): Promise<CommunityStatsType> {
+  return fetchJSON(`/stats/community?days=${days}`, CommunityStatsSchema);
+}
+
+/** GET /reports/user/stats — kişinin av günlüğü özeti */
+export async function getUserStats(identity: IdentityHeaders): Promise<UserStatsType> {
+  return fetchJSON("/reports/user/stats", UserStatsSchema, { headers: buildIdentityHeaders(identity) });
+}
+
+/** GET /reports/spot/{id} (kimliksiz) — meranın son 24 saatlik anonim özeti */
+export async function getSpotAggregate(id: string): Promise<SpotAggregateType> {
+  return fetchJSON(`/reports/spot/${encodeURIComponent(id)}`, SpotAggregateSchema);
 }

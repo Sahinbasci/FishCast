@@ -1,0 +1,847 @@
+[
+ {
+  "id": "tarabya",
+  "name": "Tarabya",
+  "lat": 41.139138,
+  "lng": 29.056248,
+  "accuracy": "approx",
+  "shore": "european",
+  "regionId": "avrupa",
+  "regionGroup": "bosporus_core",
+  "pelagicCorridor": false,
+  "urbanCrowdRisk": "low",
+  "primarySpecies": [
+   "istavrit",
+   "karagoz",
+   "cinekop"
+  ],
+  "primaryTechniques": [
+   "yemli_dip",
+   "capari",
+   "lrf"
+  ],
+  "techniqueBias": [
+   "yemli_dip",
+   "capari"
+  ],
+  "features": [
+   "kumlu",
+   "sakin",
+   "aile_uygun"
+  ],
+  "depth": "shallow",
+  "currentExposure": "low",
+  "windExposure": {
+   "onshoreDirsDeg": [
+    0,
+    45
+   ],
+   "offshoreDirsDeg": [
+    180,
+    225
+   ],
+   "shelterScore0to1": 0.6
+  },
+  "specialRules": [],
+  "description": "Sakin koy, aile balıkçılığına uygun",
+  "techniqueSuitability": null,
+  "windLimitsByTechnique": null,
+  "corridorPotential": null,
+  "shelteredFrom": null,
+  "windExposureMap": null,
+  "seasonalHints": null
+ },
+ {
+  "id": "emirgan",
+  "name": "Emirgan",
+  "lat": 41.103048,
+  "lng": 29.056085,
+  "accuracy": "approx",
+  "shore": "european",
+  "regionId": "avrupa",
+  "regionGroup": "bosporus_core",
+  "pelagicCorridor": true,
+  "urbanCrowdRisk": "medium",
+  "primarySpecies": [
+   "istavrit",
+   "cinekop",
+   "sarikanat",
+   "karagoz"
+  ],
+  "primaryTechniques": [
+   "lrf",
+   "yemli_dip",
+   "kursun_arkasi"
+  ],
+  "techniqueBias": [
+   "lrf",
+   "yemli_dip"
+  ],
+  "features": [
+   "kayalık",
+   "akıntılı",
+   "derin"
+  ],
+  "depth": "medium",
+  "currentExposure": "medium",
+  "windExposure": {
+   "onshoreDirsDeg": [
+    45,
+    90
+   ],
+   "offshoreDirsDeg": [
+    225,
+    270
+   ],
+   "shelterScore0to1": 0.5
+  },
+  "specialRules": [],
+  "description": "Pelajik koridor üzerinde, iyi akıntı noktası",
+  "techniqueSuitability": null,
+  "windLimitsByTechnique": null,
+  "corridorPotential": null,
+  "shelteredFrom": null,
+  "windExposureMap": null,
+  "seasonalHints": null
+ },
+ {
+  "id": "asiyan",
+  "name": "Aşiyan",
+  "lat": 41.08138,
+  "lng": 29.054999,
+  "accuracy": "approx",
+  "shore": "european",
+  "regionId": "avrupa",
+  "regionGroup": "bosporus_core",
+  "pelagicCorridor": true,
+  "urbanCrowdRisk": "low",
+  "primarySpecies": [
+   "istavrit",
+   "karagoz",
+   "levrek"
+  ],
+  "primaryTechniques": [
+   "lrf",
+   "shore_jig",
+   "yemli_dip"
+  ],
+  "techniqueBias": [
+   "lrf",
+   "shore_jig"
+  ],
+  "features": [
+   "kayalık",
+   "derin",
+   "gece_uygun"
+  ],
+  "depth": "deep",
+  "currentExposure": "high",
+  "windExposure": {
+   "onshoreDirsDeg": [
+    180,
+    225
+   ],
+   "offshoreDirsDeg": [
+    0,
+    45
+   ],
+   "shelterScore0to1": 0.3
+  },
+  "specialRules": [],
+  "description": "Derin kayalık, gece LRF için ideal",
+  "techniqueSuitability": null,
+  "windLimitsByTechnique": null,
+  "corridorPotential": null,
+  "shelteredFrom": null,
+  "windExposureMap": null,
+  "seasonalHints": null
+ },
+ {
+  "id": "bebek",
+  "name": "Bebek",
+  "lat": 41.076349,
+  "lng": 29.044431,
+  "accuracy": "approx",
+  "shore": "european",
+  "regionId": "avrupa",
+  "regionGroup": "bosporus_core",
+  "pelagicCorridor": true,
+  "urbanCrowdRisk": "high",
+  "primarySpecies": [
+   "levrek",
+   "cinekop",
+   "istavrit",
+   "karagoz"
+  ],
+  "primaryTechniques": [
+   "lrf",
+   "shore_jig",
+   "yemli_dip"
+  ],
+  "techniqueBias": [
+   "lrf",
+   "shore_jig"
+  ],
+  "features": [
+   "kayalık",
+   "akıntılı",
+   "gece_uygun",
+   "aydınlatmalı"
+  ],
+  "depth": "medium",
+  "currentExposure": "high",
+  "windExposure": {
+   "onshoreDirsDeg": [
+    180,
+    225
+   ],
+   "offshoreDirsDeg": [
+    0,
+    45
+   ],
+   "shelterScore0to1": 0.4
+  },
+  "specialRules": [
+   "bebek_night_levrek"
+  ],
+  "description": "Boğaz'ın en popüler mera hattı",
+  "techniqueSuitability": null,
+  "windLimitsByTechnique": null,
+  "corridorPotential": null,
+  "shelteredFrom": null,
+  "windExposureMap": null,
+  "seasonalHints": null
+ },
+ {
+  "id": "arnavutkoy",
+  "name": "Arnavutköy",
+  "lat": 41.067041,
+  "lng": 29.044139,
+  "accuracy": "approx",
+  "shore": "european",
+  "regionId": "avrupa",
+  "regionGroup": "bosporus_core",
+  "pelagicCorridor": true,
+  "urbanCrowdRisk": "medium",
+  "primarySpecies": [
+   "cinekop",
+   "sarikanat",
+   "palamut",
+   "istavrit"
+  ],
+  "primaryTechniques": [
+   "spin",
+   "kursun_arkasi",
+   "capari"
+  ],
+  "techniqueBias": [
+   "spin",
+   "kursun_arkasi"
+  ],
+  "features": [
+   "kayalık",
+   "akıntılı",
+   "derin"
+  ],
+  "depth": "deep",
+  "currentExposure": "high",
+  "windExposure": {
+   "onshoreDirsDeg": [
+    180,
+    225
+   ],
+   "offshoreDirsDeg": [
+    0,
+    45
+   ],
+   "shelterScore0to1": 0.5
+  },
+  "specialRules": [],
+  "description": "Güçlü akıntı, pelajik türler için merkez",
+  "techniqueSuitability": null,
+  "windLimitsByTechnique": null,
+  "corridorPotential": null,
+  "shelteredFrom": null,
+  "windExposureMap": null,
+  "seasonalHints": null
+ },
+ {
+  "id": "rumeli_hisari",
+  "name": "Rumeli Hisarı",
+  "lat": 41.088122,
+  "lng": 29.056924,
+  "accuracy": "approx",
+  "shore": "european",
+  "regionId": "avrupa",
+  "regionGroup": "bosporus_core",
+  "pelagicCorridor": true,
+  "urbanCrowdRisk": "medium",
+  "primarySpecies": [
+   "palamut",
+   "cinekop",
+   "lufer",
+   "istavrit"
+  ],
+  "primaryTechniques": [
+   "spin",
+   "shore_jig",
+   "capari"
+  ],
+  "techniqueBias": [
+   "spin",
+   "shore_jig"
+  ],
+  "features": [
+   "kayalık",
+   "akıntılı",
+   "derin",
+   "tarihi"
+  ],
+  "depth": "deep",
+  "currentExposure": "high",
+  "windExposure": {
+   "onshoreDirsDeg": [
+    45,
+    90
+   ],
+   "offshoreDirsDeg": [
+    225,
+    270
+   ],
+   "shelterScore0to1": 0.3
+  },
+  "specialRules": [],
+  "description": "Boğaz'ın en dar noktası, güçlü akıntı ve pelajik geçiş",
+  "techniqueSuitability": null,
+  "windLimitsByTechnique": null,
+  "corridorPotential": null,
+  "shelteredFrom": null,
+  "windExposureMap": null,
+  "seasonalHints": null
+ },
+ {
+  "id": "boyacikoy",
+  "name": "Boyacıköy",
+  "lat": 41.101201,
+  "lng": 29.054889,
+  "accuracy": "approx",
+  "shore": "european",
+  "regionId": "avrupa",
+  "regionGroup": "bosporus_core",
+  "pelagicCorridor": false,
+  "urbanCrowdRisk": "low",
+  "primarySpecies": [
+   "istavrit",
+   "karagoz",
+   "mirmir"
+  ],
+  "primaryTechniques": [
+   "yemli_dip",
+   "lrf",
+   "capari"
+  ],
+  "techniqueBias": [
+   "yemli_dip",
+   "lrf"
+  ],
+  "features": [
+   "sakin",
+   "kumlu",
+   "sığ"
+  ],
+  "depth": "shallow",
+  "currentExposure": "low",
+  "windExposure": {
+   "onshoreDirsDeg": [
+    45,
+    90
+   ],
+   "offshoreDirsDeg": [
+    225,
+    270
+   ],
+   "shelterScore0to1": 0.6
+  },
+  "specialRules": [],
+  "description": "Sakin koy, dip balıkçılığına uygun",
+  "techniqueSuitability": null,
+  "windLimitsByTechnique": null,
+  "corridorPotential": null,
+  "shelteredFrom": null,
+  "windExposureMap": null,
+  "seasonalHints": null
+ },
+ {
+  "id": "baltalimani",
+  "name": "Baltalimanı",
+  "lat": 41.095558,
+  "lng": 29.052582,
+  "accuracy": "approx",
+  "shore": "european",
+  "regionId": "avrupa",
+  "regionGroup": "bosporus_core",
+  "pelagicCorridor": true,
+  "urbanCrowdRisk": "low",
+  "primarySpecies": [
+   "istavrit",
+   "cinekop",
+   "karagoz"
+  ],
+  "primaryTechniques": [
+   "lrf",
+   "yemli_dip",
+   "kursun_arkasi"
+  ],
+  "techniqueBias": [
+   "lrf",
+   "yemli_dip"
+  ],
+  "features": [
+   "kayalık",
+   "akıntılı",
+   "gece_uygun"
+  ],
+  "depth": "medium",
+  "currentExposure": "medium",
+  "windExposure": {
+   "onshoreDirsDeg": [
+    45,
+    90
+   ],
+   "offshoreDirsDeg": [
+    225,
+    270
+   ],
+   "shelterScore0to1": 0.4
+  },
+  "specialRules": [],
+  "description": "Pelajik koridor, gece LRF için iyi",
+  "techniqueSuitability": null,
+  "windLimitsByTechnique": null,
+  "corridorPotential": null,
+  "shelteredFrom": null,
+  "windExposureMap": null,
+  "seasonalHints": null
+ },
+ {
+  "id": "sarayburnu",
+  "name": "Sarayburnu",
+  "lat": 41.015604,
+  "lng": 28.98643,
+  "accuracy": "approx",
+  "shore": "european",
+  "regionId": "city_belt",
+  "regionGroup": "city_belt",
+  "pelagicCorridor": true,
+  "urbanCrowdRisk": "high",
+  "primarySpecies": [
+   "palamut",
+   "istavrit",
+   "cinekop",
+   "lufer"
+  ],
+  "primaryTechniques": [
+   "capari",
+   "spin",
+   "shore_jig"
+  ],
+  "techniqueBias": [
+   "capari",
+   "spin"
+  ],
+  "features": [
+   "akıntılı",
+   "derin",
+   "tarihi",
+   "rüzgara_açık"
+  ],
+  "depth": "deep",
+  "currentExposure": "high",
+  "windExposure": {
+   "onshoreDirsDeg": [
+    180,
+    225
+   ],
+   "offshoreDirsDeg": [
+    0,
+    45
+   ],
+   "shelterScore0to1": 0.3
+  },
+  "specialRules": [
+   "lodos_sarayburnu_palamut"
+  ],
+  "description": "Boğaz-Marmara birleşimi, palamut merkezi",
+  "techniqueSuitability": null,
+  "windLimitsByTechnique": null,
+  "corridorPotential": null,
+  "shelteredFrom": null,
+  "windExposureMap": null,
+  "seasonalHints": null
+ },
+ {
+  "id": "karakoy",
+  "name": "Karaköy",
+  "lat": 41.021429,
+  "lng": 28.976732,
+  "accuracy": "approx",
+  "shore": "european",
+  "regionId": "city_belt",
+  "regionGroup": "city_belt",
+  "pelagicCorridor": false,
+  "urbanCrowdRisk": "high",
+  "primarySpecies": [
+   "istavrit",
+   "karagoz",
+   "cinekop"
+  ],
+  "primaryTechniques": [
+   "yemli_dip",
+   "capari",
+   "lrf"
+  ],
+  "techniqueBias": [
+   "yemli_dip",
+   "capari"
+  ],
+  "features": [
+   "aydınlatmalı",
+   "sakin",
+   "korunaklı"
+  ],
+  "depth": "medium",
+  "currentExposure": "low",
+  "windExposure": {
+   "onshoreDirsDeg": [
+    0,
+    45
+   ],
+   "offshoreDirsDeg": [
+    180,
+    225
+   ],
+   "shelterScore0to1": 0.7
+  },
+  "specialRules": [],
+  "description": "Korunaklı liman, yemli dip ve çapari",
+  "techniqueSuitability": null,
+  "windLimitsByTechnique": null,
+  "corridorPotential": null,
+  "shelteredFrom": null,
+  "windExposureMap": null,
+  "seasonalHints": null
+ },
+ {
+  "id": "eminonu",
+  "name": "Eminönü",
+  "lat": 41.017448,
+  "lng": 28.970779,
+  "accuracy": "approx",
+  "shore": "european",
+  "regionId": "city_belt",
+  "regionGroup": "city_belt",
+  "pelagicCorridor": false,
+  "urbanCrowdRisk": "high",
+  "primarySpecies": [
+   "istavrit",
+   "karagoz",
+   "cinekop"
+  ],
+  "primaryTechniques": [
+   "yemli_dip",
+   "capari",
+   "lrf"
+  ],
+  "techniqueBias": [
+   "yemli_dip",
+   "capari"
+  ],
+  "features": [
+   "aydınlatmalı",
+   "sakin",
+   "korunaklı",
+   "kalabalık"
+  ],
+  "depth": "medium",
+  "currentExposure": "low",
+  "windExposure": {
+   "onshoreDirsDeg": [
+    0,
+    45
+   ],
+   "offshoreDirsDeg": [
+    180,
+    225
+   ],
+   "shelterScore0to1": 0.7
+  },
+  "specialRules": [],
+  "description": "Klasik İstanbul balıkçılığı, korunaklı alan",
+  "techniqueSuitability": null,
+  "windLimitsByTechnique": null,
+  "corridorPotential": null,
+  "shelteredFrom": null,
+  "windExposureMap": null,
+  "seasonalHints": null
+ },
+ {
+  "id": "galata",
+  "name": "Galata Köprüsü",
+  "lat": 41.020006,
+  "lng": 28.973117,
+  "accuracy": "approx",
+  "shore": "european",
+  "regionId": "city_belt",
+  "regionGroup": "city_belt",
+  "pelagicCorridor": false,
+  "urbanCrowdRisk": "high",
+  "primarySpecies": [
+   "istavrit",
+   "karagoz",
+   "cinekop"
+  ],
+  "primaryTechniques": [
+   "yemli_dip",
+   "capari"
+  ],
+  "techniqueBias": [
+   "yemli_dip",
+   "capari"
+  ],
+  "features": [
+   "aydınlatmalı",
+   "korunaklı",
+   "kalabalık",
+   "ikonik"
+  ],
+  "depth": "medium",
+  "currentExposure": "low",
+  "windExposure": {
+   "onshoreDirsDeg": [],
+   "offshoreDirsDeg": [],
+   "shelterScore0to1": 0.9
+  },
+  "specialRules": [],
+  "description": "İstanbul'un ikonik balıkçılık noktası, rüzgardan çok korunaklı",
+  "techniqueSuitability": null,
+  "windLimitsByTechnique": null,
+  "corridorPotential": null,
+  "shelteredFrom": null,
+  "windExposureMap": null,
+  "seasonalHints": null
+ },
+ {
+  "id": "kandilli",
+  "name": "Kandilli-Çubuklu",
+  "lat": 41.074623,
+  "lng": 29.058427,
+  "accuracy": "approx",
+  "shore": "anatolian",
+  "regionId": "anadolu",
+  "regionGroup": "bosporus_core",
+  "pelagicCorridor": true,
+  "urbanCrowdRisk": "low",
+  "primarySpecies": [
+   "lufer",
+   "cinekop",
+   "sarikanat",
+   "palamut"
+  ],
+  "primaryTechniques": [
+   "spin",
+   "kursun_arkasi",
+   "shore_jig"
+  ],
+  "techniqueBias": [
+   "spin",
+   "kursun_arkasi"
+  ],
+  "features": [
+   "kayalık",
+   "akıntılı",
+   "derin"
+  ],
+  "depth": "deep",
+  "currentExposure": "high",
+  "windExposure": {
+   "onshoreDirsDeg": [
+    0,
+    45
+   ],
+   "offshoreDirsDeg": [
+    180,
+    225
+   ],
+   "shelterScore0to1": 0.3
+  },
+  "specialRules": [
+   "kandilli_lufer_center"
+  ],
+  "description": "Boğaz'ın en güçlü akıntı noktası, lüfer merkezi",
+  "techniqueSuitability": null,
+  "windLimitsByTechnique": null,
+  "corridorPotential": null,
+  "shelteredFrom": null,
+  "windExposureMap": null,
+  "seasonalHints": null
+ },
+ {
+  "id": "uskudar",
+  "name": "Üsküdar",
+  "lat": 41.027688,
+  "lng": 29.014928,
+  "accuracy": "approx",
+  "shore": "anatolian",
+  "regionId": "anadolu",
+  "regionGroup": "bosporus_core",
+  "pelagicCorridor": false,
+  "urbanCrowdRisk": "high",
+  "primarySpecies": [
+   "istavrit",
+   "karagoz",
+   "cinekop"
+  ],
+  "primaryTechniques": [
+   "yemli_dip",
+   "capari",
+   "lrf"
+  ],
+  "techniqueBias": [
+   "yemli_dip",
+   "capari"
+  ],
+  "features": [
+   "sakin",
+   "korunaklı",
+   "aydınlatmalı"
+  ],
+  "depth": "medium",
+  "currentExposure": "medium",
+  "windExposure": {
+   "onshoreDirsDeg": [
+    180,
+    225
+   ],
+   "offshoreDirsDeg": [
+    0,
+    45
+   ],
+   "shelterScore0to1": 0.5
+  },
+  "specialRules": [],
+  "description": "Anadolu yakası klasik mera, korunaklı",
+  "techniqueSuitability": null,
+  "windLimitsByTechnique": null,
+  "corridorPotential": null,
+  "shelteredFrom": null,
+  "windExposureMap": null,
+  "seasonalHints": null
+ },
+ {
+  "id": "beykoz",
+  "name": "Beykoz",
+  "lat": 41.1352,
+  "lng": 29.0909,
+  "accuracy": "approx",
+  "shore": "anatolian",
+  "regionId": "anadolu",
+  "regionGroup": "bosporus_core",
+  "pelagicCorridor": true,
+  "urbanCrowdRisk": "low",
+  "primarySpecies": [
+   "istavrit",
+   "karagoz",
+   "cinekop",
+   "levrek"
+  ],
+  "primaryTechniques": [
+   "lrf",
+   "yemli_dip",
+   "kursun_arkasi"
+  ],
+  "techniqueBias": [
+   "lrf",
+   "yemli_dip"
+  ],
+  "features": [
+   "kayalık",
+   "gece_uygun",
+   "doğal"
+  ],
+  "depth": "medium",
+  "currentExposure": "medium",
+  "windExposure": {
+   "onshoreDirsDeg": [
+    0,
+    45
+   ],
+   "offshoreDirsDeg": [
+    180,
+    225
+   ],
+   "shelterScore0to1": 0.4
+  },
+  "specialRules": [],
+  "description": "Doğal kayalık alan, gece LRF ve levrek",
+  "techniqueSuitability": null,
+  "windLimitsByTechnique": null,
+  "corridorPotential": null,
+  "shelteredFrom": null,
+  "windExposureMap": null,
+  "seasonalHints": null
+ },
+ {
+  "id": "selvi",
+  "name": "Selvi Noktası",
+  "lat": 41.141738,
+  "lng": 29.07661,
+  "accuracy": "approx",
+  "shore": "anatolian",
+  "regionId": "anadolu",
+  "regionGroup": "bosporus_core",
+  "pelagicCorridor": true,
+  "urbanCrowdRisk": "low",
+  "primarySpecies": [
+   "palamut",
+   "cinekop",
+   "sarikanat",
+   "lufer"
+  ],
+  "primaryTechniques": [
+   "spin",
+   "kursun_arkasi",
+   "shore_jig"
+  ],
+  "techniqueBias": [
+   "spin",
+   "kursun_arkasi"
+  ],
+  "features": [
+   "kayalık",
+   "akıntılı",
+   "derin",
+   "doğal"
+  ],
+  "depth": "deep",
+  "currentExposure": "high",
+  "windExposure": {
+   "onshoreDirsDeg": [
+    0,
+    45
+   ],
+   "offshoreDirsDeg": [
+    180,
+    225
+   ],
+   "shelterScore0to1": 0.3
+  },
+  "specialRules": [],
+  "description": "Anadolu yakası pelajik koridor, spin ve jig merkezi",
+  "techniqueSuitability": null,
+  "windLimitsByTechnique": null,
+  "corridorPotential": null,
+  "shelteredFrom": null,
+  "windExposureMap": null,
+  "seasonalHints": null
+ }
+]

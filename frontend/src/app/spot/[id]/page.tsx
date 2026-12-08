@@ -8,6 +8,8 @@ import type { SpotType } from "@/lib/types";
 import SpotDetail from "@/components/spot/SpotDetail";
 import ReportForm from "@/components/report/ReportForm";
 import FavoriteButton from "@/components/spot/FavoriteButton";
+import SpotCommunity from "@/components/spot/SpotCommunity";
+import { PageSkeleton } from "@/components/ui/Skeleton";
 import InlineError from "@/components/ui/InlineError";
 
 export default function SpotPage() {
@@ -47,16 +49,7 @@ export default function SpotPage() {
   }, [spotId]);
 
   if (loading) {
-    return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <div className="text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-[var(--radius-lg)] border border-white/10 bg-white/[0.04]">
-            <div className="h-5 w-5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
-          </div>
-          <p className="text-[var(--text-muted)] text-sm">Yükleniyor...</p>
-        </div>
-      </div>
-    );
+    return <PageSkeleton />;
   }
 
   if (error || !spot) {
@@ -71,13 +64,14 @@ export default function SpotPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link href="/" className="inline-flex items-center gap-2 rounded-full border border-white/10 px-3 py-2 text-sm text-[var(--text-muted)] transition-colors hover:bg-white/[0.04] hover:text-[var(--blue-light)]">
+        <Link href="/spots" className="inline-flex items-center gap-2 rounded-full border border-white/10 px-3 py-2 text-sm text-[var(--text-muted)] transition-colors hover:bg-white/[0.04] hover:text-[var(--blue-light)]">
           <span aria-hidden="true">&larr;</span>
-          <span>Ana sayfa</span>
+          <span>Tüm meralar</span>
         </Link>
         <FavoriteButton spotId={spot.id} spotName={spot.name} />
       </div>
       <SpotDetail spot={spot} />
+      <SpotCommunity spotId={spot.id} />
       <ReportForm spotId={spot.id} spotName={spot.name} />
     </div>
   );

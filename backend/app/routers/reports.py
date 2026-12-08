@@ -40,6 +40,7 @@ from app.schemas.reports import (
     SpotReportsAggregate,
     SpotReportsOwn,
     UserReportsResponse,
+    UserStats,
 )
 from app.services import reports as report_service
 
@@ -124,6 +125,17 @@ def list_my_reports(
         limit=limit,
         offset=offset,
     )
+
+
+@router.get(
+    "/user/stats",
+    response_model=UserStats,
+    summary="Av günlüğü istatistiklerim",
+    responses=RESPONSES_401,
+)
+def my_report_stats(identity: RequiredIdentityDep, session: SessionDep, catalog: CatalogDep) -> UserStats:
+    """Kişinin tüm raporlarının özeti: toplamlar, tür ve teknik dağılımı, en çok gittiği meralar."""
+    return UserStats.model_validate(report_service.user_stats(session, identity, catalog.spot_names))
 
 
 @router.get(

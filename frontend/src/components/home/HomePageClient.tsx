@@ -6,6 +6,9 @@ import BestWindows from "@/components/decision/BestWindows";
 import DaySummary from "@/components/decision/DaySummary";
 import NoGoOverlay from "@/components/decision/NoGoOverlay";
 import RegionCard from "@/components/decision/RegionCard";
+import Outlook from "@/components/decision/Outlook";
+import FavoritesRow from "@/components/home/FavoritesRow";
+import CommunityPulse from "@/components/live/CommunityPulse";
 import LiveFeed from "@/components/live/LiveFeed";
 import SpotMap from "@/components/map/SpotMap";
 import InlineError from "@/components/ui/InlineError";
@@ -167,13 +170,19 @@ export default function HomePageClient({
                       : "Temkinli"}
                 </p>
                 <p className="mt-1 text-sm text-[var(--text-secondary)]">
-                  {decision?.daySummary.dataIssues[0] ? "Fallback var" : "Canlı"}
+                  {decision?.daySummary.dataQuality === "live"
+                    ? "Canlı veri"
+                    : decision?.daySummary.dataQuality === "cached"
+                      ? "Önbellekten"
+                      : "Yedek veri"}
                 </p>
               </div>
             </div>
           </div>
         </div>
       </section>
+
+      <FavoritesRow scores={scores} />
 
       <section className="grid gap-6 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
         <div className="card p-6">
@@ -233,7 +242,10 @@ export default function HomePageClient({
         )}
       </section>
 
-      <LiveFeed />
+      <section id="canli" className="grid scroll-mt-28 gap-6 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+        <CommunityPulse />
+        <LiveFeed />
+      </section>
 
       <section>
         <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
@@ -261,7 +273,9 @@ export default function HomePageClient({
         )}
       </section>
 
-      <section id="harita">
+      <Outlook />
+
+      <section id="harita" className="scroll-mt-28">
         <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="eyebrow">Harita</p>

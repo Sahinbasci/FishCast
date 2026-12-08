@@ -1,0 +1,240 @@
+{
+ "meta": {
+  "contractVersion": "1.6.0",
+  "generatedAt": "2026-12-08T15:22:49.320120+00:00",
+  "timezone": "Europe/Istanbul"
+ },
+ "days": [
+  {
+   "date": "2026-12-09",
+   "status": "go",
+   "bestSlot": "aksam",
+   "confidence0to1": 0.8,
+   "windSpeedKmhMin": 10.0,
+   "windSpeedKmhMax": 15.0,
+   "airTempCMin": 14.0,
+   "airTempCMax": 17.0,
+   "dataQuality": "live",
+   "dataIssues": [],
+   "slots": [
+    {
+     "slot": "sabah",
+     "labelTR": "Sabah",
+     "timeLocal": "07:00",
+     "isNoGo": false,
+     "reasonsTR": [],
+     "lead": {
+      "spotId": "emirgan",
+      "nameTR": "Emirgan",
+      "regionId": "avrupa",
+      "speciesId": "istavrit",
+      "speciesNameTR": "İstavrit",
+      "score0to100": 81,
+      "techniqueId": "yemli_dip",
+      "techniqueNameTR": "Yemli Dip"
+     },
+     "windSpeedKmh": 10.3,
+     "windDirectionTR": "poyraz",
+     "airTempC": 13.8,
+     "seaTempC": 11.0
+    },
+    {
+     "slot": "ogle",
+     "labelTR": "Öğle",
+     "timeLocal": "13:00",
+     "isNoGo": false,
+     "reasonsTR": [],
+     "lead": {
+      "spotId": "tarabya",
+      "nameTR": "Tarabya",
+      "regionId": "avrupa",
+      "speciesId": "cinekop",
+      "speciesNameTR": "Çinekop",
+      "score0to100": 90,
+      "techniqueId": "yemli_dip",
+      "techniqueNameTR": "Yemli Dip"
+     },
+     "windSpeedKmh": 12.3,
+     "windDirectionTR": "poyraz",
+     "airTempC": 15.2,
+     "seaTempC": 11.0
+    },
+    {
+     "slot": "aksam",
+     "labelTR": "Akşam",
+     "timeLocal": "19:00",
+     "isNoGo": false,
+     "reasonsTR": [],
+     "lead": {
+      "spotId": "emirgan",
+      "nameTR": "Emirgan",
+      "regionId": "avrupa",
+      "speciesId": "cinekop",
+      "speciesNameTR": "Çinekop",
+      "score0to100": 92,
+      "techniqueId": "yemli_dip",
+      "techniqueNameTR": "Yemli Dip"
+     },
+     "windSpeedKmh": 14.3,
+     "windDirectionTR": "poyraz",
+     "airTempC": 16.8,
+     "seaTempC": 11.0
+    }
+   ]
+  },
+  {
+   "date": "2026-12-10",
+   "status": "go",
+   "bestSlot": "aksam",
+   "confidence0to1": 0.68,
+   "windSpeedKmhMin": 10.0,
+   "windSpeedKmhMax": 15.0,
+   "airTempCMin": 14.0,
+   "airTempCMax": 17.0,
+   "dataQuality": "live",
+   "dataIssues": [],
+   "slots": [
+    {
+     "slot": "sabah",
+     "labelTR": "Sabah",
+     "timeLocal": "07:00",
+     "isNoGo": false,
+     "reasonsTR": [],
+     "lead": {
+      "spotId": "emirgan",
+      "nameTR": "Emirgan",
+      "regionId": "avrupa",
+      "speciesId": "istavrit",
+      "speciesNameTR": "İstavrit",
+      "score0to100": 81,
+      "techniqueId": "yemli_dip",
+      "techniqueNameTR": "Yemli Dip"
+     },
+     "windSpeedKmh": 10.3,
+     "windDirectionTR": "poyraz",
+     "airTempC": 13.8,
+     "seaTempC": 11.0
+    },
+    {
+     "slot": "ogle",
+     "labelTR": "Öğle",
+     "timeLocal": "13:00",
+     "isNoGo": false,
+     "reasonsTR": [],
+     "lead": {
+      "spotId": "tarabya",
+      "nameTR": "Tarabya",
+      "regionId": "avrupa",
+      "speciesId": "cinekop",
+      "speciesNameTR": "Çinekop",
+      "score0to100": 84,
+      "techniqueId": "yemli_dip",
+      "techniqueNameTR": "Yemli Dip"
+     },
+     "windSpeedKmh": 12.3,
+     "windDirectionTR": "poyraz",
+     "airTempC": 15.2,
+     "seaTempC": 11.0
+    },
+    {
+     "slot": "aksam",
+     "labelTR": "Akşam",
+     "timeLocal": "19:00",
+     "isNoGo": false,
+     "reasonsTR": [],
+     "lead": {
+      "spotId": "emirgan",
+      "nameTR": "Emirgan",
+      "regionId": "avrupa",
+      "speciesId": "cinekop",
+      "speciesNameTR": "Çinekop",
+      "score0to100": 92,
+      "techniqueId": "yemli_dip",
+      "techniqueNameTR": "Yemli Dip"
+     },
+     "windSpeedKmh": 14.3,
+     "windDirectionTR": "poyraz",
+     "airTempC": 16.8,
+     "seaTempC": 11.0
+    }
+   ]
+  },
+  {
+   "date": "2026-12-11",
+   "status": "go",
+   "bestSlot": "aksam",
+   "confidence0to1": 0.56,
+   "windSpeedKmhMin": 10.0,
+   "windSpeedKmhMax": 15.0,
+   "airTempCMin": 14.0,
+   "airTempCMax": 17.0,
+   "dataQuality": "live",
+   "dataIssues": [],
+   "slots": [
+    {
+     "slot": "sabah",
+     "labelTR": "Sabah",
+     "timeLocal": "07:00",
+     "isNoGo": false,
+     "reasonsTR": [],
+     "lead": {
+      "spotId": "emirgan",
+      "nameTR": "Emirgan",
+      "regionId": "avrupa",
+      "speciesId": "istavrit",
+      "speciesNameTR": "İstavrit",
+      "score0to100": 81,
+      "techniqueId": "yemli_dip",
+      "techniqueNameTR": "Yemli Dip"
+     },
+     "windSpeedKmh": 10.3,
+     "windDirectionTR": "poyraz",
+     "airTempC": 13.8,
+     "seaTempC": 11.0
+    },
+    {
+     "slot": "ogle",
+     "labelTR": "Öğle",
+     "timeLocal": "13:00",
+     "isNoGo": false,
+     "reasonsTR": [],
+     "lead": {
+      "spotId": "tarabya",
+      "nameTR": "Tarabya",
+      "regionId": "avrupa",
+      "speciesId": "cinekop",
+      "speciesNameTR": "Çinekop",
+      "score0to100": 84,
+      "techniqueId": "yemli_dip",
+      "techniqueNameTR": "Yemli Dip"
+     },
+     "windSpeedKmh": 12.3,
+     "windDirectionTR": "poyraz",
+     "airTempC": 15.2,
+     "seaTempC": 11.0
+    },
+    {
+     "slot": "aksam",
+     "labelTR": "Akşam",
+     "timeLocal": "19:00",
+     "isNoGo": false,
+     "reasonsTR": [],
+     "lead": {
+      "spotId": "emirgan",
+      "nameTR": "Emirgan",
+      "regionId": "avrupa",
+      "speciesId": "cinekop",
+      "speciesNameTR": "Çinekop",
+      "score0to100": 100,
+      "techniqueId": "yemli_dip",
+      "techniqueNameTR": "Yemli Dip"
+     },
+     "windSpeedKmh": 14.3,
+     "windDirectionTR": "poyraz",
+     "airTempC": 16.8,
+     "seaTempC": 11.0
+    }
+   ]
+  }
+ ]
+}
