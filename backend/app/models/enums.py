@@ -4,10 +4,10 @@ All enums sourced from ARCHITECTURE.md § Enum Tanımları.
 These are the SINGLE SOURCE OF TRUTH for enum values across the backend.
 """
 
-from enum import Enum
+from enum import StrEnum
 
 
-class SpeciesId(str, Enum):
+class SpeciesId(StrEnum):
     """Balık türü kimliği. Tier 1 (5) + Tier 2 (4)."""
     istavrit = "istavrit"
     cinekop = "cinekop"
@@ -20,7 +20,7 @@ class SpeciesId(str, Enum):
     mirmir = "mirmir"
 
 
-class TechniqueId(str, Enum):
+class TechniqueId(StrEnum):
     """Avlanma tekniği kimliği (7 teknik)."""
     capari = "capari"
     kursun_arkasi = "kursun_arkasi"
@@ -31,7 +31,7 @@ class TechniqueId(str, Enum):
     shore_jig = "shore_jig"
 
 
-class BaitId(str, Enum):
+class BaitId(StrEnum):
     """Yem türü kimliği."""
     istavrit_fileto = "istavrit_fileto"
     krace_fileto = "krace_fileto"
@@ -43,48 +43,48 @@ class BaitId(str, Enum):
     mamun = "mamun"
 
 
-class Shore(str, Enum):
+class Shore(StrEnum):
     """Kıyı yakası."""
     european = "european"
     anatolian = "anatolian"
 
 
-class RegionId(str, Enum):
+class RegionId(StrEnum):
     """Bölge kimliği (3 bölge)."""
     anadolu = "anadolu"
     avrupa = "avrupa"
     city_belt = "city_belt"
 
 
-class RegionGroup(str, Enum):
+class RegionGroup(StrEnum):
     """Bölge grubu."""
     bosporus_core = "bosporus_core"
     city_belt = "city_belt"
     marmara_kiyi = "marmara_kiyi"
 
 
-class SpeciesMode(str, Enum):
+class SpeciesMode(StrEnum):
     """Tür davranış modu."""
     chasing = "chasing"
     selective = "selective"
     holding = "holding"
 
 
-class DataQuality(str, Enum):
+class DataQuality(StrEnum):
     """Veri kalitesi durumu (enum string, object degil)."""
     live = "live"
     cached = "cached"
     fallback = "fallback"
 
 
-class PressureTrend(str, Enum):
+class PressureTrend(StrEnum):
     """Basınç trendi."""
     falling = "falling"
     rising = "rising"
     stable = "stable"
 
 
-class DataSourceStatus(str, Enum):
+class DataSourceStatus(StrEnum):
     """Veri kaynağı durumu."""
     ok = "ok"
     cached = "cached"
@@ -92,7 +92,7 @@ class DataSourceStatus(str, Enum):
     error = "error"
 
 
-class SeasonStatus(str, Enum):
+class SeasonStatus(StrEnum):
     """Sezon durumu.
 
     off = off-season (catchable via parça), closed = legacy (retained for backward compat).
@@ -104,20 +104,20 @@ class SeasonStatus(str, Enum):
     closed = "closed"
 
 
-class CrowdRisk(str, Enum):
+class CrowdRisk(StrEnum):
     """Kalabalık riski."""
     low = "low"
     medium = "medium"
     high = "high"
 
 
-class CoordAccuracy(str, Enum):
+class CoordAccuracy(StrEnum):
     """Koordinat doğruluğu."""
     approx = "approx"
     verified = "verified"
 
 
-class WindCardinal(str, Enum):
+class WindCardinal(StrEnum):
     """Rüzgar yönü (8 ana yön)."""
     N = "N"
     NE = "NE"

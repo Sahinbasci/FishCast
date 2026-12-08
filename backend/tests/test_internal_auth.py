@@ -1,155 +1,70 @@
-"""Tests for internal endpoint authentication and _meta endpoint.
+"""İç uç kimlik doğrulaması ve /_meta testleri.
 
-POST /internal/calculate-scores requires X-Internal-Secret header when
-INTERNAL_SECRET env var is set. Without INTERNAL_SECRET, proceeds with warning.
-
-GET /_meta returns runtime config including activeRulesCount and disabledRulesCount.
+POST /internal/calculate-scores: INTERNAL_SECRET tanımlıysa `X-Internal-Secret`
+ya da `Authorization: Bearer <secret>` (Vercel Cron) zorunludur. Tanımlı değilse
+geliştirmede serbest, production'da kapalıdır.
 """
 
 import pytest
-from unittest.mock import patch, MagicMock, AsyncMock
-
-from fastapi.testclient import TestClient
-
-from app.main import app
 
 
-@pytest.fixture(scope="module")
-def client():
-    """Create a TestClient with mocked Firebase and offline mode."""
-    with patch("app.main.initialize_firebase") as mock_firebase, \
-         patch.dict("os.environ", {"OFFLINE_MODE": "true"}, clear=False):
-        mock_firebase.return_value = None
-        with TestClient(app) as c:
-            yield c
+@pytest.fixture
+def secured(make_client):
+    """INTERNAL_SECRET tanımlı istemci."""
+    return make_client(internal_secret="my-secret-key-123")
 
 
 class TestInternalAuth:
-    """POST /api/v1/internal/calculate-scores authentication tests."""
+    """POST/GET /api/v1/internal/calculate-scores kimlik doğrulaması."""
 
-    def test_missing_secret_when_required_returns_403(self):
-        """POST without X-Internal-Secret when INTERNAL_SECRET is set → 403."""
-        with patch("app.main.initialize_firebase"), \
-             patch.dict("os.environ", {
-                 "OFFLINE_MODE": "true",
-                 "INTERNAL_SECRET": "my-secret-key-123",
-             }, clear=False), \
-             patch("app.routers.internal._INTERNAL_SECRET", "my-secret-key-123"):
-            with TestClient(app) as c:
-                resp = c.post("/api/v1/internal/calculate-scores")
-                assert resp.status_code == 403
-                assert "Invalid or missing" in resp.json()["detail"]
+    def test_missing_secret_when_required_returns_403(self, secured):
+        resp = secured.post("/api/v1/internal/calculate-scores")
+        assert resp.status_code == 403
+        assert "X-Internal-Secret" in resp.json()["detail"]
 
-    def test_wrong_secret_returns_403(self):
-        """POST with wrong X-Internal-Secret → 403."""
-        with patch("app.main.initialize_firebase"), \
-             patch.dict("os.environ", {
-                 "OFFLINE_MODE": "true",
-                 "INTERNAL_SECRET": "my-secret-key-123",
-             }, clear=False), \
-             patch("app.routers.internal._INTERNAL_SECRET", "my-secret-key-123"):
-            with TestClient(app) as c:
-                resp = c.post(
-                    "/api/v1/internal/calculate-scores",
-                    headers={"X-Internal-Secret": "wrong-secret"},
-                )
-                assert resp.status_code == 403
+    def test_wrong_secret_returns_403(self, secured):
+        resp = secured.post(
+            "/api/v1/internal/calculate-scores", headers={"X-Internal-Secret": "wrong-secret"}
+        )
+        assert resp.status_code == 403
 
-    def test_correct_secret_proceeds(self):
-        """POST with correct X-Internal-Secret → proceeds (mock weather)."""
-        with patch("app.main.initialize_firebase"), \
-             patch.dict("os.environ", {
-                 "OFFLINE_MODE": "true",
-                 "INTERNAL_SECRET": "correct-secret",
-             }, clear=False), \
-             patch("app.routers.internal._INTERNAL_SECRET", "correct-secret"), \
-             patch("app.routers.internal.get_weather", new_callable=AsyncMock) as mock_weather, \
-             patch("app.routers.internal.compute_solunar") as mock_solunar, \
-             patch("app.routers.internal.get_firestore_db") as mock_db:
+    def test_correct_secret_proceeds(self, secured):
+        resp = secured.post(
+            "/api/v1/internal/calculate-scores", headers={"X-Internal-Secret": "my-secret-key-123"}
+        )
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["status"] == "completed"
+        assert data["spotsProcessed"] == 16
+        assert data["snapshotsWritten"] == 1
 
-            # Setup mock returns
-            weather_obj = MagicMock()
-            weather_obj.data_quality = MagicMock(value="fallback")
-            weather_obj.data_issues = ["test"]
-            weather_obj.wind_speed_kmh = 10.0
-            weather_obj.wind_dir_deg = 45
-            weather_obj.wind_direction_cardinal = "NE"
-            weather_obj.pressure_hpa = 1015.0
-            weather_obj.pressure_change_3h_hpa = -0.5
-            weather_obj.pressure_trend = MagicMock(value="stable")
-            weather_obj.air_temp_c = 15.0
-            weather_obj.cloud_cover_pct = 40.0
-            weather_obj.sea_temp_c = 16.0
-            weather_obj.wave_height_m = 0.5
-            weather_obj.to_dict.return_value = {
-                "windSpeedKmh": 10.0, "windDirDeg": 45,
-                "windDirectionCardinal": "NE", "windDirectionTR": "poyraz",
-                "pressureHpa": 1015.0, "pressureChange3hHpa": -0.5,
-                "pressureTrend": "stable", "airTempC": 15.0,
-                "seaTempC": 16.0, "waveHeightM": 0.5, "cloudCoverPct": 40.0,
-            }
-            mock_weather.return_value = weather_obj
-            mock_solunar.return_value = {
-                "majorPeriods": [], "minorPeriods": [],
-                "moonPhase": "waxing_gibbous", "moonIllumination": 65.0,
-                "solunarRating": 0.6,
-            }
-            mock_db.return_value = None  # No Firestore
+    def test_vercel_cron_bearer_get_proceeds(self, secured):
+        """Vercel Cron: GET + `Authorization: Bearer <CRON_SECRET>`."""
+        resp = secured.get(
+            "/api/v1/internal/calculate-scores", headers={"Authorization": "Bearer my-secret-key-123"}
+        )
+        assert resp.status_code == 200
 
-            with TestClient(app) as c:
-                resp = c.post(
-                    "/api/v1/internal/calculate-scores",
-                    headers={"X-Internal-Secret": "correct-secret"},
-                )
-                # Should not be 403 — auth passed
-                assert resp.status_code == 200
-                data = resp.json()
-                assert data["status"] == "completed"
-                assert data["spotsProcessed"] == 16
+    def test_no_internal_secret_dev_proceeds(self, client):
+        resp = client.post("/api/v1/internal/calculate-scores")
+        assert resp.status_code == 200
+        assert resp.json()["status"] == "completed"
 
-    def test_no_internal_secret_env_proceeds_with_warning(self):
-        """POST without INTERNAL_SECRET env var → proceeds (dev mode)."""
-        with patch("app.main.initialize_firebase"), \
-             patch.dict("os.environ", {"OFFLINE_MODE": "true"}, clear=False), \
-             patch("app.routers.internal._INTERNAL_SECRET", ""), \
-             patch("app.routers.internal.get_weather", new_callable=AsyncMock) as mock_weather, \
-             patch("app.routers.internal.compute_solunar") as mock_solunar, \
-             patch("app.routers.internal.get_firestore_db") as mock_db:
+    def test_no_internal_secret_production_is_closed(self, make_client):
+        prod = make_client(environment="production", offline_mode=False, secret_key="x" * 40)
+        resp = prod.post("/api/v1/internal/calculate-scores")
+        assert resp.status_code == 403
 
-            weather_obj = MagicMock()
-            weather_obj.data_quality = MagicMock(value="fallback")
-            weather_obj.data_issues = []
-            weather_obj.wind_speed_kmh = 10.0
-            weather_obj.wind_dir_deg = 45
-            weather_obj.wind_direction_cardinal = "NE"
-            weather_obj.pressure_hpa = 1015.0
-            weather_obj.pressure_change_3h_hpa = -0.5
-            weather_obj.pressure_trend = MagicMock(value="stable")
-            weather_obj.air_temp_c = 15.0
-            weather_obj.cloud_cover_pct = 40.0
-            weather_obj.sea_temp_c = 16.0
-            weather_obj.wave_height_m = 0.5
-            weather_obj.to_dict.return_value = {
-                "windSpeedKmh": 10.0, "windDirDeg": 45,
-                "windDirectionCardinal": "NE", "windDirectionTR": "poyraz",
-                "pressureHpa": 1015.0, "pressureChange3hHpa": -0.5,
-                "pressureTrend": "stable", "airTempC": 15.0,
-                "seaTempC": 16.0, "waveHeightM": 0.5, "cloudCoverPct": 40.0,
-            }
-            mock_weather.return_value = weather_obj
-            mock_solunar.return_value = {
-                "majorPeriods": [], "minorPeriods": [],
-                "moonPhase": "new_moon", "moonIllumination": 0.0,
-                "solunarRating": 0.3,
-            }
-            mock_db.return_value = None
-
-            with TestClient(app) as c:
-                # No header, no INTERNAL_SECRET → proceeds (dev mode)
-                resp = c.post("/api/v1/internal/calculate-scores")
-                assert resp.status_code == 200
-                data = resp.json()
-                assert data["status"] == "completed"
+    def test_snapshot_feeds_history_and_is_upserted(self, client):
+        """Aynı gün iki kez çalışırsa tek kayıt kalır; arşiv ucunda görünür."""
+        client.post("/api/v1/internal/calculate-scores")
+        client.post("/api/v1/internal/calculate-scores")
+        history = client.get("/api/v1/decision/history").json()
+        assert len(history) == 1
+        day = history[0]
+        assert len(day["regions"]) == 3
+        assert {r["regionId"] for r in day["regions"]} == {"avrupa", "anadolu", "city_belt"}
+        assert day["dataQuality"] == "fallback"
 
 
 class TestMetaEndpoint:

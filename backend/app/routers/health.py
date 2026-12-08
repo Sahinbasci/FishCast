@@ -1,64 +1,43 @@
-"""FishCast health check endpoint.
-
-Provides system status, engine version, and ruleset information.
-"""
+"""Sağlık kontrolü."""
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+import logging
+from datetime import UTC, datetime
 
-from pydantic import BaseModel, Field
-from fastapi import APIRouter, Request
+from fastapi import APIRouter
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 
-router = APIRouter()
+from app.core.versions import APP_VERSION, CONTRACT_VERSION, ENGINE_VERSION, RULESET_VERSION
+from app.dependencies import CatalogDep, SessionDep
+from app.schemas.meta import HealthResponse
 
+logger = logging.getLogger(__name__)
 
-class HealthResponse(BaseModel):
-    """Health check response modeli."""
-    status: str = Field(description="Sistem durumu")
-    version: str = Field(description="Uygulama sürümü")
-    timestamp: str = Field(description="Sunucu zamanı (UTC ISO 8601)")
-    engine_version: str = Field(
-        alias="engineVersion", description="Skor motoru versiyonu"
-    )
-    ruleset_version: str = Field(
-        alias="rulesetVersion", description="Kural seti versiyonu"
-    )
-    rules_count: int = Field(
-        alias="rulesCount", description="Toplam kural sayısı"
-    )
-    active_rules: int = Field(
-        alias="activeRules", description="Aktif kural sayısı"
-    )
-    disabled_rules: int = Field(
-        alias="disabledRules", description="Disabled kural sayısı"
-    )
-    contract_version: str = Field(
-        alias="contractVersion", description="API contract versiyonu"
-    )
-
-    model_config = {"populate_by_name": True}
+router = APIRouter(tags=["Health"])
 
 
-@router.get(
-    "/health",
-    response_model=HealthResponse,
-    summary="Sistem sağlık kontrolü",
-    description="API durumunu, motor ve kural seti versiyonlarını döner.",
-)
-async def health_check(request: Request) -> HealthResponse:
-    """Sistem sağlık kontrolü endpoint'i."""
-    rules = getattr(request.app.state, "rules", [])
-    active = sum(1 for r in rules if r.get("enabled", True))
-    disabled = len(rules) - active
+@router.get("/health", response_model=HealthResponse, summary="Sistem sağlık kontrolü")
+def health_check(catalog: CatalogDep, session: SessionDep) -> HealthResponse:
+    """API, veritabanı ve kural seti durumu. Uptime izleme araçları için uygundur."""
+    try:
+        session.exec(text("SELECT 1"))  # type: ignore[call-overload]
+        database = "ok"
+    except SQLAlchemyError:
+        logger.exception("Sağlık kontrolü: veritabanına ulaşılamadı")
+        database = "unavailable"
+
+    active = len(catalog.active_rules)
     return HealthResponse(
-        status="ok",
-        version="1.4.2",
-        timestamp=datetime.now(tz=timezone.utc).isoformat(),
-        engine_version="1.0.0",
-        ruleset_version="20260223.1",
-        rules_count=len(rules),
+        status="ok" if database == "ok" else "degraded",
+        version=APP_VERSION,
+        timestamp=datetime.now(tz=UTC).isoformat(),
+        engine_version=ENGINE_VERSION,
+        ruleset_version=RULESET_VERSION,
+        rules_count=len(catalog.rules),
         active_rules=active,
-        disabled_rules=disabled,
-        contract_version="1.4.2",
+        disabled_rules=len(catalog.rules) - active,
+        contract_version=CONTRACT_VERSION,
+        database=database,
     )

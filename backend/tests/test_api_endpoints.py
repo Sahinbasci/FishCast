@@ -4,26 +4,7 @@ Tests basic endpoint availability and response structure.
 Mocks Firebase and weather for offline/isolated testing.
 """
 
-import pytest
-from unittest.mock import patch
-
-from fastapi.testclient import TestClient
-
-from app.main import app
-
-
-@pytest.fixture(scope="module")
-def client():
-    """Create a TestClient with mocked Firebase and offline mode.
-
-    Uses the app lifespan (which loads real data files) but mocks
-    Firebase initialization so no credentials are needed.
-    """
-    with patch("app.main.initialize_firebase") as mock_firebase, \
-         patch.dict("os.environ", {"OFFLINE_MODE": "true"}, clear=False):
-        mock_firebase.return_value = None
-        with TestClient(app) as c:
-            yield c
+import pytest  # noqa: F401  (conftest fixture'ları: client)
 
 
 class TestHealthEndpoint:

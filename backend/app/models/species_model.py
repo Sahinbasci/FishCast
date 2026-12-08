@@ -3,7 +3,6 @@
 Aligned with API_CONTRACTS.md canonical types and INSTRUCTIONS.md § MVP Tür Listesi.
 """
 
-from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -79,7 +78,7 @@ class SpeciesOut(BaseModel):
     season: SeasonInfo
     ideal_temp: TempRange = Field(alias="idealTemp")
     size: str
-    legal_min_size: Optional[str] = Field(alias="legalMinSize", default=None)
+    legal_min_size: str | None = Field(alias="legalMinSize", default=None)
     primary_techniques: list[TechniqueRating] = Field(alias="primaryTechniques")
     best_baits: list[BaitInfo] = Field(alias="bestBaits")
     tips: str

@@ -6,14 +6,15 @@ and the in-memory cache works correctly.
 
 from __future__ import annotations
 
-import pytest
 from unittest.mock import AsyncMock, patch
+
+import pytest
 
 from app.services.weather import (
     WeatherData,
     _offline_weather,
-    get_weather,
     _weather_cache,
+    get_weather,
 )
 
 

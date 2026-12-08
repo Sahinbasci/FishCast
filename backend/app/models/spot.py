@@ -3,7 +3,6 @@
 Aligned with ARCHITECTURE.md § Spots Dataset and API_CONTRACTS.md canonical types.
 """
 
-from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -61,23 +60,23 @@ class SpotOut(BaseModel):
     current_exposure: str = Field(alias="currentExposure")
     wind_exposure: WindExposure = Field(alias="windExposure")
     special_rules: list[str] = Field(alias="specialRules")
-    description: Optional[str] = None
+    description: str | None = None
     # v1.3 hardening — Optional fields with safe defaults
-    technique_suitability: Optional[dict[str, float]] = Field(
+    technique_suitability: dict[str, float] | None = Field(
         default=None, alias="techniqueSuitability"
     )
-    wind_limits_by_technique: Optional[dict[str, float]] = Field(
+    wind_limits_by_technique: dict[str, float] | None = Field(
         default=None, alias="windLimitsByTechnique"
     )
-    corridor_potential: Optional[float] = Field(
+    corridor_potential: float | None = Field(
         default=None, alias="corridorPotential"
     )
-    sheltered_from: Optional[list[str]] = Field(
+    sheltered_from: list[str] | None = Field(
         default=None, alias="shelteredFrom"
     )
-    wind_exposure_map: Optional[dict[str, str]] = Field(
+    wind_exposure_map: dict[str, str] | None = Field(
         default=None, alias="windExposureMap"
     )
-    seasonal_hints: Optional[dict[str, dict]] = Field(
+    seasonal_hints: dict[str, dict] | None = Field(
         default=None, alias="seasonalHints"
     )

@@ -1,84 +1,98 @@
-"""FishCast decision endpoint.
+"""Günlük karar çıktısı ve arşivi.
 
-GET /decision/today — Decision Output v1 (API_CONTRACTS.md full schema).
+GET /decision/today   — Decision Output v1 (API_CONTRACTS.md)
+GET /decision/history — Arşivlenmiş günlerin özeti
 """
 
 from __future__ import annotations
 
-import logging
-from typing import Any
+from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, Query
+from fastapi.concurrency import run_in_threadpool
+from sqlmodel import col, select
 
-from app.models.spot import SpotOut
+from app.dependencies import CatalogDep, ConditionsDep, SessionDep, SettingsDep, resolve_trace_level
+from app.models.tables import DailySnapshot
+from app.schemas.decision import DecisionHistoryItem, DecisionResponse
 from app.services.decision import generate_decision
-from app.services.firebase import get_firestore_db
-from app.services.report_store import get_report_signals_map
-from app.services.solunar import compute_solunar
-from app.services.weather import get_weather
+from app.services.reports import get_report_signals_map
 
-logger = logging.getLogger(__name__)
+router = APIRouter(prefix="/decision", tags=["Decision"])
 
-router = APIRouter()
+TraceLevel = Literal["none", "minimal", "full"]
 
 
 @router.get(
-    "/decision/today",
+    "/today",
+    response_model=DecisionResponse,
+    response_model_exclude_unset=True,
     summary="Günlük karar çıktısı",
-    description="Decision Output v1: 3 bölge önerisi, bestWindows, türler, teknikler, whyTR.",
 )
 async def decision_today(
-    request: Request,
-    trace_level: str = Query("none", alias="traceLevel", pattern="^(none|minimal|full)$"),
+    catalog: CatalogDep,
+    conditions: ConditionsDep,
+    settings: SettingsDep,
+    session: SessionDep,
+    trace_level: Annotated[TraceLevel, Query(alias="traceLevel", description="Hata ayıklama ayrıntısı")] = "none",
 ) -> dict[str, Any]:
-    """Günlük karar çıktısını döner (Decision Output v1).
-
-    API_CONTRACTS.md § GET /decision/today full schema ile uyumlu.
-
-    Args:
-        trace_level: Trace detail level (none|minimal|full).
-
-    Returns:
-        DecisionResponse dict.
-    """
-    spots: list[SpotOut] = request.app.state.spots
-    rules = getattr(request.app.state, "rules", [])
-    stormglass_key = getattr(request.app.state, "stormglass_api_key", None)
-
-    # Fetch weather and solunar
-    offline_mode = getattr(request.app.state, "offline_mode", False)
-    db = get_firestore_db()
-    weather = await get_weather(
-        stormglass_api_key=stormglass_key,
-        firestore_db=db,
-        offline_mode=offline_mode,
-    )
-    solunar_data = compute_solunar()
-    report_signals_map = get_report_signals_map([spot.id for spot in spots], db=db)
-
-    # v1.3: Pass configs for DI
-    scoring_config = getattr(request.app.state, "scoring_config", None)
-    seasonality_config = getattr(request.app.state, "seasonality_config", None)
-
-    # v1.3.2: Trace guard — block full trace unless ALLOW_TRACE_FULL=true
-    allow_full = getattr(request.app.state, "allow_trace_full", False)
-    applied_level = trace_level if trace_level != "full" or allow_full else "minimal"
-
-    # Generate decision
+    """Bugün için 3 bölgenin (Avrupa, Anadolu, Tarihi Yarımada) en iyi merası, hedef türler,
+    teknikler, en verimli zaman pencereleri ve NO-GO durumu."""
+    signals = await run_in_threadpool(get_report_signals_map, session, [s.id for s in catalog.spots])
+    applied = resolve_trace_level(trace_level, settings)
     decision = generate_decision(
-        spots=spots,
-        weather=weather,
-        solunar_data=solunar_data,
-        rules=rules,
-        report_signals_map=report_signals_map,
-        scoring_config=scoring_config,
-        seasonality_config=seasonality_config,
-        trace_level=applied_level,
+        spots=catalog.spots,
+        weather=conditions.weather,
+        solunar_data=conditions.solunar,
+        rules=catalog.rules,
+        now=conditions.now,
+        report_signals_map=signals,
+        scoring_config=catalog.scoring_config,
+        seasonality_config=catalog.seasonality_config,
+        trace_level=applied,
+    )
+    if applied != trace_level:
+        decision["meta"]["traceLevelRequested"] = trace_level
+        decision["meta"]["traceLevelApplied"] = applied
+    return decision
+
+
+def _history_item(snapshot: DailySnapshot) -> DecisionHistoryItem:
+    payload = snapshot.payload
+    regions = []
+    for region in payload.get("regions", []):
+        spot = region["recommendedSpot"]
+        top = spot["targets"][0] if spot.get("targets") else None
+        regions.append(
+            {
+                "regionId": region["regionId"],
+                "spotId": spot["spotId"],
+                "nameTR": spot["nameTR"],
+                "topSpeciesId": top["speciesId"] if top else None,
+                "topScore0to100": top["score0to100"] if top else None,
+            }
+        )
+    return DecisionHistoryItem.model_validate(
+        {
+            "date": snapshot.date,
+            "generatedAt": payload["meta"]["generatedAt"],
+            "dataQuality": payload["daySummary"]["dataQuality"],
+            "isNoGo": payload["noGo"]["isNoGo"],
+            "regions": regions,
+        }
     )
 
-    # v1.3.2: If trace was downgraded, indicate in meta
-    if applied_level != trace_level:
-        decision["meta"]["traceLevelRequested"] = trace_level
-        decision["meta"]["traceLevelApplied"] = applied_level
 
-    return decision
+@router.get("/history", response_model=list[DecisionHistoryItem], summary="Karar arşivi")
+def decision_history(
+    session: SessionDep,
+    limit: Annotated[int, Query(ge=1, le=60, description="Kaç gün")] = 14,
+) -> list[DecisionHistoryItem]:
+    """Günlük cron ile arşivlenen kararların özeti (yeniden eskiye)."""
+    snapshots = session.exec(
+        select(DailySnapshot)
+        .where(col(DailySnapshot.kind) == "decision")
+        .order_by(col(DailySnapshot.date).desc())
+        .limit(limit)
+    ).all()
+    return [_history_item(s) for s in snapshots]

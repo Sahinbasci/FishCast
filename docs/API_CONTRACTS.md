@@ -1,17 +1,31 @@
 # API_CONTRACTS.md — FishCast API
 
-> Contract Version: 1.4.2 | 2026-02-23
+> Contract Version: 1.5.0 | API 2.0.0 | 2026-12-08
+>
+> Canlı, her zaman güncel şema: `GET /openapi.json` · Swagger: `/docs` · ReDoc: `/redoc`
 
 ## Base
 - Dev: `http://localhost:8000/api/v1`
-- Prod: `https://api.fishcast.app/api/v1`
-- Auth: `Authorization: Bearer <firebase_id_token>` (where required)
+- Prod: Vercel (2. adımda kesinleşecek)
+- Auth: `Authorization: Bearer <access_token>` — `POST /auth/token` ile alınan JWT (Firebase kaldırıldı)
+- Misafir modu: `X-Guest-Id: <id>` ve isteğe bağlı `X-Guest-Name: <url-encoded ad>`
+- Her yanıtta: `X-Request-ID`, `X-Process-Time-Ms`, uç tipine göre `Cache-Control`
+
+## v1.5.0 değişiklikleri (API 2.0.0)
+- **Kimlik doğrulama:** Firebase ID token yerine FastAPI-native OAuth2 parola akışı + JWT (HS256, 7 gün).
+- **Rapor sahipliği:** `identityType` artık `"user" | "guest"` (eskiden `"firebase" | "guest"`).
+  Geçersiz/süresi dolmuş token gönderilirse istek misafire düşmez, **401** döner.
+- **Yeni uçlar:** `/auth/register`, `/auth/token`, `/users/me` (GET/PATCH), `/users/me/favorites`,
+  `/reports/{id}` (GET/PATCH/DELETE), `/reports/live` (SSE), `/decision/history`.
+- `/reports/user` sayfalı: `?limit=1..100&offset=0`, yanıtta `limit`, `offset`, `totalCount` (toplam).
+- Karar ve skor çıktılarının şekli değişmedi; isteğe bağlı alanlar (`traceLevelRequested` vb.) yoksa `null` değil, **hiç gönderilmez**.
+- `/health` yanıtına `database` alanı, `/_meta` yanıtına `environment` ve `databaseBackend` eklendi; `firestoreWritten` → `snapshotsWritten`.
 
 ---
 
 ## MAP vs ARRAY Transform (TEK KAYNAK)
 
-Firestore `speciesScores` bir **MAP** olarak saklanır (key: speciesId). API'de **ARRAY** olarak döner.
+Skor motoru `speciesScores`'u bir **MAP** olarak üretir (key: speciesId). API'de **ARRAY** olarak döner.
 
 **Transform kuralı (API layer'da uygulanır):**
 1. MAP → entries → array
@@ -233,7 +247,11 @@ Detay skoru. speciesScores as ARRAY (see § MAP vs ARRAY Transform above).
 ### 5. GET `/spots` — Public
 ### 6. POST `/reports` — Auth (photoUrl only, no base64)
 
-**Note (v1.4.1):** `timestamp` field stored as native Firestore Timestamp (not ISO string). API responses serialize to ISO 8601.
+Kimlik: JWT ya da misafir başlıkları (ikisi de yoksa **401**). Hız sınırı: 20 istek/dk/IP (**429** + `Retry-After`).
+`photoUrl` yalnızca `https://` adresi olabilir (base64 yasak). Yanıt **201**:
+```json
+{"id":"c05a86…","spotId":"bebek","species":"istavrit","identityType":"user","timestamp":"2026-12-08T11:49:08Z","message":"Rapor başarıyla kaydedildi"}
+```
 
 ### 7. GET `/reports/spot/{spotId}` — Public: aggregate / Auth: own reports (v1.4.1)
 
@@ -265,11 +283,14 @@ Detay skoru. speciesScores as ARRAY (see § MAP vs ARRAY Transform above).
 
 Returns the authenticated user's own catch reports, newest first.
 
-**Headers:** `Authorization: Bearer <firebase_id_token>` (required)
+**Headers:** `Authorization: Bearer <access_token>` ya da `X-Guest-Id` (biri zorunlu)
+**Query:** `limit` (1–100, varsayılan 50), `offset` (≥0)
 
 **Response:**
 ```json
 {
+  "userId": "1", "identityType": "user", "displayName": "Kıyı Avcısı",
+  "totalCount": 12, "limit": 50, "offset": 0,
   "reports": [
     {
       "spotId": "tarabya",
@@ -319,6 +340,58 @@ Deploy workflow asserts `offlineMode==false` and `allowTraceFull==false` after e
 - `dataSourceAvailability`: Status of pending data sources
 
 ---
+
+### 12. Kimlik doğrulama (v1.5.0)
+
+| Uç | Açıklama |
+|---|---|
+| `POST /auth/register` | `{"email","password"(≥8),"displayName"}` → **201** `{"id","email","displayName","createdAt"}`; e-posta kayıtlıysa **409**. 5 istek/dk. |
+| `POST /auth/token` | Form (`application/x-www-form-urlencoded`): `username`=e-posta, `password` → `{"access_token","token_type":"bearer","expires_in"}`. Hatalı giriş **401** (e-postanın kayıtlı olup olmadığı sızdırılmaz). 10 istek/dk. |
+| `GET /users/me` | Profil. |
+| `PATCH /users/me` | `{"displayName"?, "currentPassword"?, "newPassword"?}` — parola değişikliği mevcut parolayı ister (**400**). |
+
+### 13. Favori meralar (v1.5.0, giriş gerekir)
+| Uç | Açıklama |
+|---|---|
+| `GET /users/me/favorites` | `[{"spotId","spotName","regionId","createdAt"}]` (yeniden eskiye) |
+| `PUT /users/me/favorites/{spotId}` | İdempotent: **201** eklendi / **200** zaten vardı; bilinmeyen mera **404** |
+| `DELETE /users/me/favorites/{spotId}` | **204**; favoride değilse **404** |
+
+### 14. Rapor CRUD (v1.5.0, yalnızca sahibi)
+| Uç | Açıklama |
+|---|---|
+| `GET /reports/{id}` | Tam rapor (`spotNameTR` dahil) |
+| `PATCH /reports/{id}` | Kısmi güncelleme: `species`, `quantity`, `avgSize`, `technique`, `bait`, `notes`. Zorunlu alanlar `null` yapılamaz (**422**). `updatedAt` dolar. |
+| `DELETE /reports/{id}` | **204** |
+
+Başkasının raporu için **404** döner (403 değil): raporun varlığı da sızdırılmaz.
+
+### 15. GET `/reports/live` — Public, Server-Sent Events (v1.5.0)
+`Content-Type: text/event-stream`. Olaylar:
+```
+event: ready
+data: {"backlog": 1}
+retry: 3000
+
+event: report
+id: c05a86592b4d4d718ef834c22fd3197a
+data: {"id":"c05a86…","spotId":"bebek","spotNameTR":"Bebek","species":"istavrit","quantity":14,"avgSize":"17cm","technique":"lrf","timestamp":"2026-12-08T11:49:08Z"}
+```
+- İlk bağlantıda son 6 saatin en fazla 20 raporu gönderilir; sonra yeni raporlar yayınlanır.
+- Kişi bilgisi (kullanıcı, ad, not) **yayınlanmaz**.
+- Bağlantı ~4 dk sonra kapanır; tarayıcı `Last-Event-ID` ile kaldığı yerden devam eder. Boşta kalan bağlantıya FastAPI periyodik keep-alive yorumu gönderir.
+
+### 16. GET `/decision/history` — Public (v1.5.0)
+`?limit=1..60` (varsayılan 14). Cron ile arşivlenen günlerin özeti:
+```json
+[{"date":"2026-12-08","generatedAt":"…","dataQuality":"live","isNoGo":false,
+  "regions":[{"regionId":"avrupa","spotId":"tarabya","nameTR":"Tarabya","topSpeciesId":"istavrit","topScore0to100":82}]}]
+```
+
+### 17. POST|GET `/internal/calculate-scores` — İç uç
+`X-Internal-Secret: <INTERNAL_SECRET>` ya da `Authorization: Bearer <INTERNAL_SECRET>` (Vercel Cron, GET).
+INTERNAL_SECRET tanımlı değilse yalnızca production dışında serbest. Yanıt:
+`{"status":"completed","date","spotsProcessed":16,"snapshotsWritten":1,"dataQuality","dataIssues"}`
 
 ## Canonical Types — Zod (Frontend)
 
@@ -605,10 +678,25 @@ class ReportCreate(BaseModel):
 ---
 
 ## Error Format
+Tüm hatalar FastAPI standardındaki gibi tek bir Türkçe `detail` metni taşır (frontend bu alanı okur):
 ```json
-{"error":{"code":"VALIDATION_ERROR","message":"...","status":422}}
+{"detail": "Mera bulunamadı: atlantis"}
 ```
-Codes: AUTH_REQUIRED(401), PRO_REQUIRED(403), NOT_FOUND(404), VALIDATION_ERROR(422), RATE_LIMIT(429), SERVER_ERROR(500).
+Doğrulama hatalarında (**422**) ek olarak alan bazlı `errors` listesi döner:
+```json
+{"detail": "İstek doğrulanamadı — password: String should have at least 8 characters",
+ "errors": [{"type":"string_too_short","loc":["body","password"],"msg":"…","input":"123"}]}
+```
+Beklenmeyen hatalar (**500**) iç ayrıntı sızdırmaz, `istek kimliği` (X-Request-ID) içerir.
+401 yanıtlarında `WWW-Authenticate: Bearer` başlığı bulunur.
 
 ## Rate Limiting
-Public: 30/min | Free: 60/min | Pro: 120/min
+Kayan pencere, IP başına (proxy arkasında `TRUST_PROXY_HEADERS=true` ile `X-Real-IP` / `X-Forwarded-For`):
+
+| Uç | Sınır |
+|---|---|
+| `POST /auth/register` | 5 / dk |
+| `POST /auth/token` | 10 / dk |
+| `POST /reports` | 20 / dk |
+
+Aşılırsa **429** + `Retry-After` (saniye). Sayaçlar süreç belleğindedir; yatay ölçekte Redis'e taşınmalıdır.

@@ -8,8 +8,8 @@ ARRAY formatı zorunlu: majorPeriods[], minorPeriods[].
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timedelta, timezone
-from typing import Any, Optional
+from datetime import UTC, datetime, timedelta
+from typing import Any
 from zoneinfo import ZoneInfo
 
 logger = logging.getLogger(__name__)
@@ -68,7 +68,7 @@ def _compute_moon_phase_name(illumination: float, is_waxing: bool) -> str:
 
 
 def compute_solunar(
-    date: Optional[datetime] = None,
+    date: datetime | None = None,
     lat: float = ISTANBUL_LAT,
     lng: float = ISTANBUL_LNG,
 ) -> dict[str, Any]:
@@ -92,7 +92,7 @@ def compute_solunar(
         return _default_solunar()
 
     if date is None:
-        date = datetime.now(tz=timezone.utc)
+        date = datetime.now(tz=UTC)
 
     try:
         observer = ephem.Observer()
@@ -125,13 +125,13 @@ def compute_solunar(
         # Set observer to midnight local (Istanbul UTC+3)
         local_midnight = date.replace(hour=0, minute=0, second=0, microsecond=0)
         if local_midnight.tzinfo is None:
-            local_midnight = local_midnight.replace(tzinfo=timezone.utc)
+            local_midnight = local_midnight.replace(tzinfo=UTC)
         observer.date = ephem.Date(local_midnight)
 
         try:
             # Moon transit (culmination) — major period
             transit = observer.next_transit(ephem.Moon())
-            transit_dt = ephem.Date(transit).datetime().replace(tzinfo=timezone.utc)
+            transit_dt = ephem.Date(transit).datetime().replace(tzinfo=UTC)
             # Istanbul UTC+3 offset
             transit_local = transit_dt + timedelta(hours=3)
             major_periods.append({
@@ -139,24 +139,24 @@ def compute_solunar(
                 "end": _time_str(transit_local + timedelta(hours=1)),
             })
         except Exception:
-            pass
+            logger.debug("Solunar periyodu hesaplanamadı", exc_info=True)
 
         try:
             # Moon anti-transit (opposite) — major period
             anti_transit = observer.next_antitransit(ephem.Moon())
-            anti_dt = ephem.Date(anti_transit).datetime().replace(tzinfo=timezone.utc)
+            anti_dt = ephem.Date(anti_transit).datetime().replace(tzinfo=UTC)
             anti_local = anti_dt + timedelta(hours=3)
             major_periods.append({
                 "start": _time_str(anti_local - timedelta(hours=1)),
                 "end": _time_str(anti_local + timedelta(hours=1)),
             })
         except Exception:
-            pass
+            logger.debug("Solunar periyodu hesaplanamadı", exc_info=True)
 
         try:
             # Moon rise — minor period
             rise = observer.next_rising(ephem.Moon())
-            rise_dt = ephem.Date(rise).datetime().replace(tzinfo=timezone.utc)
+            rise_dt = ephem.Date(rise).datetime().replace(tzinfo=UTC)
             rise_local = rise_dt + timedelta(hours=3)
             minor_periods.append({
                 "start": _time_str(rise_local - timedelta(minutes=30)),
@@ -165,12 +165,12 @@ def compute_solunar(
         except ephem.NeverUpError:
             pass
         except Exception:
-            pass
+            logger.debug("Solunar periyodu hesaplanamadı", exc_info=True)
 
         try:
             # Moon set — minor period
             setting = observer.next_setting(ephem.Moon())
-            set_dt = ephem.Date(setting).datetime().replace(tzinfo=timezone.utc)
+            set_dt = ephem.Date(setting).datetime().replace(tzinfo=UTC)
             set_local = set_dt + timedelta(hours=3)
             minor_periods.append({
                 "start": _time_str(set_local - timedelta(minutes=30)),
@@ -179,7 +179,7 @@ def compute_solunar(
         except ephem.NeverUpError:
             pass
         except Exception:
-            pass
+            logger.debug("Solunar periyodu hesaplanamadı", exc_info=True)
 
         # Solunar rating (0-1)
         # Based on moon illumination and number of active periods
@@ -202,13 +202,13 @@ def compute_solunar(
             "solunarRating": solunar_rating,
         }
 
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — dayanıklılık sınırı: varsayılan solunar döner
         logger.error("Solunar hesaplama hatası: %s", e)
         return _default_solunar()
 
 
 def compute_daylight(
-    date: Optional[datetime] = None,
+    date: datetime | None = None,
     lat: float = ISTANBUL_LAT,
     lng: float = ISTANBUL_LNG,
 ) -> dict[str, Any]:
@@ -233,7 +233,7 @@ def compute_daylight(
         return _default_daylight(date)
 
     if date is None:
-        date = datetime.now(tz=timezone.utc)
+        date = datetime.now(tz=UTC)
 
     try:
         observer = ephem.Observer()
@@ -243,21 +243,21 @@ def compute_daylight(
         # Use noon UTC for the given date to find today's rise/set
         obs_date = date.replace(hour=0, minute=0, second=0, microsecond=0)
         if obs_date.tzinfo is None:
-            obs_date = obs_date.replace(tzinfo=timezone.utc)
+            obs_date = obs_date.replace(tzinfo=UTC)
         observer.date = ephem.Date(obs_date)
 
         sun = ephem.Sun()
 
         rise = observer.next_rising(sun)
-        rise_dt = ephem.Date(rise).datetime().replace(tzinfo=timezone.utc)
+        rise_dt = ephem.Date(rise).datetime().replace(tzinfo=UTC)
         rise_local = rise_dt.astimezone(ISTANBUL_TZ)
 
         sett = observer.next_setting(sun)
-        set_dt = ephem.Date(sett).datetime().replace(tzinfo=timezone.utc)
+        set_dt = ephem.Date(sett).datetime().replace(tzinfo=UTC)
         set_local = set_dt.astimezone(ISTANBUL_TZ)
 
         # Determine isDaylight for the given time
-        now_local = date.astimezone(ISTANBUL_TZ) if date.tzinfo else date.replace(tzinfo=timezone.utc).astimezone(ISTANBUL_TZ)
+        now_local = date.astimezone(ISTANBUL_TZ) if date.tzinfo else date.replace(tzinfo=UTC).astimezone(ISTANBUL_TZ)
         now_minutes = now_local.hour * 60 + now_local.minute
         rise_minutes = rise_local.hour * 60 + rise_local.minute
         set_minutes = set_local.hour * 60 + set_local.minute
@@ -270,12 +270,12 @@ def compute_daylight(
             "sunsetLocal": _time_str(set_local),
             "tz": "Europe/Istanbul",
         }
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — dayanıklılık sınırı: varsayılan gün ışığı döner
         logger.error("Daylight computation error: %s", e)
         return _default_daylight(date)
 
 
-def _default_daylight(date: Optional[datetime] = None) -> dict[str, Any]:
+def _default_daylight(date: datetime | None = None) -> dict[str, Any]:
     """Fallback daylight data when ephem is unavailable.
 
     Returns:
@@ -284,10 +284,10 @@ def _default_daylight(date: Optional[datetime] = None) -> dict[str, Any]:
     is_daylight = True
     if date is not None:
         try:
-            local = date.astimezone(ISTANBUL_TZ) if date.tzinfo else date.replace(tzinfo=timezone.utc).astimezone(ISTANBUL_TZ)
+            local = date.astimezone(ISTANBUL_TZ) if date.tzinfo else date.replace(tzinfo=UTC).astimezone(ISTANBUL_TZ)
             is_daylight = 6 <= local.hour < 19
         except Exception:
-            pass
+            logger.debug("Solunar periyodu hesaplanamadı", exc_info=True)
 
     return {
         "isDaylight": is_daylight,

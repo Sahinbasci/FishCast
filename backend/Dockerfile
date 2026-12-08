@@ -1,35 +1,28 @@
 FROM python:3.12-slim AS base
 
-# Prevent Python from writing .pyc files and enable unbuffered stdout/stderr
 ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
 
 WORKDIR /app
 
-# Install dependencies first (cache layer)
+# Bağımlılıklar önce (katman önbelleği için); sürümler requirements.txt'te sabit
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install -r requirements.txt
 
-# Copy application code
-COPY . .
+COPY app ./app
 
-# Create non-root user for security
+# Root olmayan kullanıcı
 RUN addgroup --system --gid 1001 appgroup && \
-    adduser --system --uid 1001 --ingroup appgroup appuser
+    adduser --system --uid 1001 --ingroup appgroup appuser && \
+    mkdir -p /app/.runtime && chown appuser:appgroup /app/.runtime
 USER appuser
 
-# Cloud Run injects PORT env var (default 8080)
-ENV PORT=8080
+ENV PORT=8080 \
+    ENVIRONMENT=production
 
-# Use gunicorn with uvicorn workers for production
-# - workers: 2 (Cloud Run 1-vCPU safe default)
-# - timeout: 60s (weather APIs have 10s client timeout; 60s is generous)
-# - graceful-timeout: 30s
-CMD exec gunicorn app.main:app \
-    --bind 0.0.0.0:${PORT} \
-    --worker-class uvicorn.workers.UvicornWorker \
-    --workers 2 \
-    --timeout 60 \
-    --graceful-timeout 30 \
-    --access-logfile - \
-    --error-logfile -
+EXPOSE 8080
+
+# FastAPI CLI (uvicorn tabanlı). Bulut ortamı PORT değişkenini enjekte eder.
+CMD ["sh", "-c", "exec fastapi run app/main.py --host 0.0.0.0 --port ${PORT} --workers 2 --proxy-headers"]

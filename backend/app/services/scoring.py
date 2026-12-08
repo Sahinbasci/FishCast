@@ -11,11 +11,11 @@ Formül (v1.3):
 from __future__ import annotations
 
 import logging
-from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 
 from app.models.enums import DataQuality
 from app.services.weather import MONTHLY_SEA_TEMP
+from app.utils.clock import istanbul_now
 from app.utils.wind import degrees_to_cardinal_8
 
 logger = logging.getLogger(__name__)
@@ -76,9 +76,9 @@ def wind_score(kmh: float, dir_deg: int, shore: str) -> float:
 # --- 3. Sea Temp Score (config-driven) ---
 
 def sea_temp_score(
-    temp_c: Optional[float],
+    temp_c: float | None,
     species_id: str,
-    scoring_config: Optional[dict[str, Any]] = None,
+    scoring_config: dict[str, Any] | None = None,
 ) -> float:
     """Sea temperature parameter score (0.0-1.0).
 
@@ -95,7 +95,7 @@ def sea_temp_score(
         return 0.5
 
     if temp_c is None:
-        temp_c = MONTHLY_SEA_TEMP.get(datetime.now().month, 15.0)
+        temp_c = MONTHLY_SEA_TEMP.get(istanbul_now().month, 15.0)
 
     t_min = spec["min"]
     t_max = spec["max"]
@@ -163,7 +163,7 @@ def solunar_score(current_hour: int, current_minute: int, solunar_data: dict[str
 def time_score(
     hour: int,
     species_id: str,
-    scoring_config: Optional[dict[str, Any]] = None,
+    scoring_config: dict[str, Any] | None = None,
 ) -> float:
     """Time parameter score (0.0-1.0).
 
@@ -204,7 +204,7 @@ def compute_season_adjustment(
     species_id: str,
     month: int,
     weighted_sum: float,
-    seasonality_config: Optional[dict[str, Any]] = None,
+    seasonality_config: dict[str, Any] | None = None,
 ) -> tuple[int, str, float, bool]:
     """Compute additive season adjustment from seasonality.yaml.
 
@@ -280,7 +280,7 @@ def compute_confidence(
     has_reports_24h: bool,
     season_status: str,
     season_confidence_impact: float = 0.0,
-    scoring_config: Optional[dict[str, Any]] = None,
+    scoring_config: dict[str, Any] | None = None,
     coord_accuracy: str = "approx",
     fired_rules_count: int = 0,
 ) -> float:
@@ -346,7 +346,7 @@ def compute_confidence(
 def compute_wind_exposure_adjustment(
     spot: Any,
     wind_cardinal: str,
-    scoring_config: Optional[dict[str, Any]] = None,
+    scoring_config: dict[str, Any] | None = None,
 ) -> float:
     """Compute wind exposure adjustment for a spot.
 
@@ -375,7 +375,7 @@ def compute_wind_exposure_adjustment(
 def compute_water_mass_proxy(
     wind_cardinal: str,
     wind_speed_kmh: float,
-    scoring_config: Optional[dict[str, Any]] = None,
+    scoring_config: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Compute water mass proxy (Lodos vs Poyraz) from wind data.
 
@@ -415,8 +415,8 @@ def compute_water_mass_proxy(
 
 def derive_best_time(
     species_id: str,
-    scoring_config: Optional[dict[str, Any]] = None,
-) -> Optional[str]:
+    scoring_config: dict[str, Any] | None = None,
+) -> str | None:
     """Derive best time string for species."""
     if scoring_config and "speciesBestHours" in scoring_config:
         raw = scoring_config["speciesBestHours"].get(species_id)
@@ -443,8 +443,8 @@ def calculate_species_score(
     minute: int,
     data_quality: DataQuality,
     has_reports_24h: bool,
-    scoring_config: Optional[dict[str, Any]] = None,
-    seasonality_config: Optional[dict[str, Any]] = None,
+    scoring_config: dict[str, Any] | None = None,
+    seasonality_config: dict[str, Any] | None = None,
     coord_accuracy: str = "approx",
     fired_rules_count: int = 0,
 ) -> dict[str, Any]:

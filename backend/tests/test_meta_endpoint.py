@@ -5,19 +5,13 @@ Ensures /_meta returns runtime config for deploy verification.
 
 from __future__ import annotations
 
-from unittest.mock import patch
-
 import pytest
-from fastapi.testclient import TestClient
 
 
 @pytest.fixture
-def client():
-    """Create test client with mocked Firebase but real lifespan."""
-    with patch("app.services.firebase.initialize_firebase"):
-        from app.main import app
-        with TestClient(app) as c:
-            yield c
+def client(make_client):
+    """Canlı mod ayarlarıyla (offlineMode=false) istemci."""
+    return make_client(offline_mode=False)
 
 
 class TestMetaEndpoint:
@@ -58,9 +52,8 @@ class TestMetaEndpoint:
         assert "buildSha" in data
         assert isinstance(data["buildSha"], str)
 
-    def test_meta_with_git_sha_env(self, client, monkeypatch):
-        """/_meta returns custom GIT_SHA when env is set."""
-        monkeypatch.setenv("GIT_SHA", "abc123def")
-        response = client.get("/api/v1/_meta")
+    def test_meta_with_git_sha_env(self, make_client):
+        """/_meta returns custom GIT_SHA from settings (GIT_SHA env)."""
+        response = make_client(git_sha="abc123def").get("/api/v1/_meta")
         data = response.json()
         assert data["buildSha"] == "abc123def"

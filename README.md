@@ -1,47 +1,82 @@
 # FishCast
 
-İstanbul balık avı verimlilik tahmin platformu — FastAPI backend + Next.js frontend + Firebase (Firestore/Auth).
+İstanbul kıyı balıkçıları için veri temelli **av karar destek API'si** — FastAPI backend + Next.js frontend.
 
-Detaylı proje talimatları için [INSTRUCTIONS.md](INSTRUCTIONS.md), mimari için [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+> **CEN 3001 Advanced Computer Programming** dönem projesi (FastAPI).
 
-## Clean Setup
+Her gün canlı hava (Open-Meteo), deniz (Stormglass) ve solunar verisini 31 kurallık bir kural motoruyla
+birleştirir; 16 mera × 6 tür için skor üretir ve şu soruyu yanıtlar:
+**"Bugün nereye, hangi türe, hangi teknikle, saat kaçta?"**
 
-Gereksinimler: **Python 3.12**, **Node.js 20+**, (opsiyonel) Firebase CLI.
+## FastAPI'de neler var?
+
+| Konu | Nerede |
+|---|---|
+| Uygulama fabrikası + `lifespan` | [backend/app/main.py](backend/app/main.py) |
+| Tipli ayarlar (pydantic-settings) | [backend/app/core/config.py](backend/app/core/config.py) |
+| Dependency Injection (`Annotated` + `Depends`) | [backend/app/dependencies.py](backend/app/dependencies.py) |
+| SQLModel tabloları ve ilişkiler | [backend/app/models/tables.py](backend/app/models/tables.py) |
+| OAuth2 parola akışı + JWT + Argon2 | [backend/app/routers/auth.py](backend/app/routers/auth.py), [backend/app/core/security.py](backend/app/core/security.py) |
+| CRUD + sayfalama + sahiplik | [backend/app/routers/reports.py](backend/app/routers/reports.py) |
+| Server-Sent Events (canlı akış) | `GET /api/v1/reports/live` |
+| Her uçta `response_model` (Pydantic v2) | [backend/app/schemas/](backend/app/schemas/) |
+| Hız sınırı (sınıf tabanlı bağımlılık) | [backend/app/core/ratelimit.py](backend/app/core/ratelimit.py) |
+| Saf ASGI middleware (istek kimliği, Cache-Control) | [backend/app/core/middleware.py](backend/app/core/middleware.py) |
+| Özel hata yakalayıcılar (Türkçe, tutarlı) | [backend/app/core/errors.py](backend/app/core/errors.py) |
+| Testler (`TestClient`, `dependency_overrides` tarzı izolasyon) | [backend/tests/](backend/tests/) — 272 test, %91 kapsam |
+
+## Hızlı başlangıç
+
+Gereksinimler: **Python 3.12**, **Node.js 24** (frontend için).
 
 ### Backend
 
 ```bash
 cd backend
-python3 -m venv venv
+python3.12 -m venv venv
 source venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env          # değişkenleri doldur (bkz. dosyadaki açıklamalar)
-uvicorn app.main:app --reload # http://localhost:8000
-pytest                        # testler
+pip install -r requirements-dev.txt
+fastapi dev                     # http://localhost:8000/docs
 ```
 
-Not: Yerel rapor deposu (SQLite) `backend/.runtime/` altında ilk çalıştırmada otomatik oluşur; migration gerekmez.
+- Hiçbir ayar gerekmez: veritabanı `backend/.runtime/fishcast.db` (SQLite) olarak otomatik oluşur.
+- İsteğe bağlı ayarlar için: `cp .env.example .env`
+- Swagger'da denemek için: `POST /auth/register` → sağ üstte **Authorize** (username = e-posta).
+
+```bash
+pytest                          # testler
+ruff check . && mypy app        # lint + tip kontrolü
+```
+
+`uv` kullanıyorsanız: `uv venv --python 3.12 venv && uv pip sync requirements-dev.txt`.
 
 ### Frontend
 
 ```bash
 cd frontend
-npm install
-cp .env.example .env.local    # Firebase web config + API URL doldur
-npm run dev                   # http://localhost:3000
-npm test                      # testler
-npm run build                 # prod build
+npm ci
+cp .env.example .env.local      # NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1
+npm run dev                     # http://localhost:3000
+npm test
 ```
 
-### Firestore şema/kuralları
+## Başlıca uçlar
 
-Veri şeması koddadır; Firestore kural ve index'lerini sıfırdan kurmak için:
+| Uç | Açıklama |
+|---|---|
+| `GET /api/v1/decision/today` | Günün kararı: 3 bölge × en iyi mera, türler, teknikler, zaman pencereleri, NO-GO |
+| `GET /api/v1/decision/history` | Günlük arşiv |
+| `GET /api/v1/scores/today` · `/scores/spot/{id}` | Mera skorları |
+| `POST /api/v1/auth/register` · `/auth/token` | Kayıt ve giriş (JWT) |
+| `GET/PATCH /api/v1/users/me` · `/users/me/favorites` | Profil ve favori meralar |
+| `POST/GET/PATCH/DELETE /api/v1/reports…` | Av raporları (kullanıcı ya da misafir) |
+| `GET /api/v1/reports/live` | Canlı rapor akışı (SSE) |
+| `GET /api/v1/spots` · `/species` · `/techniques` · `/solunar/today` | Referans veri |
 
-```bash
-firebase deploy --only firestore:rules,firestore:indexes
-```
+Tam sözleşme: [docs/API_CONTRACTS.md](docs/API_CONTRACTS.md) · Mimari: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) ·
+Skor motoru: [docs/SCORING_ENGINE.md](docs/SCORING_ENGINE.md) · Proje kuralları: [INSTRUCTIONS.md](INSTRUCTIONS.md)
 
-### Deploy
+## Deploy
 
-- **Backend:** GitHub Actions ([.github/workflows/deploy.yml](.github/workflows/deploy.yml)) → Google Cloud Run. Kimlik doğrulama Workload Identity Federation ile; `GCP_WIF_PROVIDER` ve `GCP_SERVICE_ACCOUNT` GitHub repo secrets'ta tanımlıdır.
-- **Frontend:** Vercel.
+- **Frontend:** Vercel — https://fish-cast.vercel.app
+- **Backend:** Vercel + Neon Postgres (taşınıyor). Docker imajı ([backend/Dockerfile](backend/Dockerfile)) her bulut ortamında `fastapi run` ile çalışır.

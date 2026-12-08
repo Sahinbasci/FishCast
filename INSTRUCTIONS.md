@@ -1,10 +1,25 @@
 # INSTRUCTIONS.md — FishCast Project
 
-> Contract Version: 1.4.2 | 2026-02-23
+> Contract Version: 1.5.0 | API 2.0.0 | 2026-12-08
+>
+> CEN 3001 Advanced Computer Programming — FastAPI dönem projesi
 
 ## Proje
 **FishCast** — Istanbul kıyı balıkçıları için veri temelli av karar destek sistemi.
 MVP: 3 hafta. Kural motoru balıkçı feedback'iyle agresif iterate edilecek.
+
+## Changelog v2.0.0 / contract 1.5.0 (2026-12-08) — FastAPI yeniden yapılandırma
+- **Uygulama fabrikası:** `create_app(settings)`; testler bellek içi DB ile bağımsız örnekler kurar.
+- **Ayarlar:** tüm `os.getenv` çağrıları tipli `Settings` (pydantic-settings) sınıfında; production'da zayıf `SECRET_KEY` / `OFFLINE_MODE` ile açılış engellenir.
+- **Dependency Injection:** `request.app.state` + `getattr` yerine `Annotated` bağımlılıklar (`SessionDep`, `CatalogDep`, `CurrentUserDep`, `IdentityDep`, `ConditionsDep`, `ValidSpotDep`).
+- **Veritabanı:** Firestore + ham sqlite3 kaldırıldı → **SQLModel** (SQLite yerelde, Postgres/Neon production'da). Tablolar: `users`, `catch_reports`, `favorite_spots`, `cache_entries`, `daily_snapshots`.
+- **Kimlik doğrulama:** Firebase Auth kaldırıldı → OAuth2 parola akışı + JWT (PyJWT) + Argon2id (pwdlib). Misafir modu korunur.
+- **Yeni uçlar:** kayıt/giriş, profil, favoriler, rapor GET/PATCH/DELETE, sayfalama, SSE canlı akış (`/reports/live`), karar arşivi (`/decision/history`).
+- **response_model her uçta:** `/docs` artık tüm yanıt şemalarını gösterir. Sözleşmeye uygun alias üretici (`score0to100`, `whyTR`); motor çıktısının hiçbir alanının düşmediği testle güvenceye alındı.
+- **Saat dilimi hatası düzeltildi:** motor `datetime.now()` (sunucu saati) yerine İstanbul saatini kullanır; UTC sunucularda saate bağlı kurallar 3 saat kayıyordu.
+- **Hız sınırı** (kayıt 5/dk, giriş 10/dk, rapor 20/dk), **istek kimliği + süre** middleware'i (saf ASGI), Türkçe ve tutarlı **hata biçimi**.
+- **Kalıcı Stormglass önbelleği** veritabanında (sunucu yeniden başlasa da korunur).
+- **Araçlar:** `pyproject.toml`, sabitlenmiş `requirements*.txt`, `fastapi dev`/`fastapi run`, ruff + mypy temiz, 272 test, %91 kapsam.
 
 ## Changelog v1.4.2 (2026-02-23)
 - **Pressure timezone fix**: `_compute_pressure_change_3h()` now uses Istanbul local hour (not UTC) for hourly array indexing.
@@ -90,10 +105,10 @@ MVP: 3 hafta. Kural motoru balıkçı feedback'iyle agresif iterate edilecek.
 ## Tech Stack
 - **Frontend:** Next.js 14 (App Router), TypeScript, Tailwind CSS
 - **Maps:** Leaflet.js (OpenStreetMap)
-- **Backend:** Python FastAPI (Google Cloud Run)
-- **Database:** Firebase Firestore
-- **Auth:** Firebase Authentication (Google + Email)
-- **Hosting:** Vercel (frontend), GCP Cloud Run (API)
+- **Backend:** Python 3.12 + FastAPI (SQLModel, pydantic-settings, PyJWT, pwdlib/Argon2)
+- **Database:** SQLite (yerel/test) · Postgres — Neon (production)
+- **Auth:** OAuth2 parola akışı + JWT (backend); misafir modu
+- **Hosting:** Vercel (frontend + API, 2. adım)
 - **Data:** Open-Meteo (hava), Stormglass (su sıcaklığı/dalga), custom solunar (ephem)
 
 ## Proje Yapısı
@@ -105,11 +120,16 @@ fishcast/
 │   ├── lib/          # api.ts, schemas.ts, types.ts, firebase.ts, constants.ts
 │   └── hooks/
 ├── backend/app/
-│   ├── main.py
-│   ├── routers/      # scores, spots, reports, health, decision
-│   ├── services/     # scoring, weather, solunar, rules, cache, decision, mode
-│   ├── models/       # Pydantic models + enums.py
-│   └── data/         # spots.json, species.json, rules.yaml, rules_schema.json
+│   ├── main.py           # create_app() — lifespan, middleware, router'lar, OpenAPI
+│   ├── core/             # config (Settings), security (JWT/Argon2), ratelimit, middleware, errors, versions
+│   ├── dependencies.py   # Annotated DI: SessionDep, CatalogDep, CurrentUserDep, IdentityDep, ConditionsDep…
+│   ├── db.py             # motor, oturum, UTCDateTime
+│   ├── catalog.py        # app/data dosyalarının açılışta yüklenip doğrulanması
+│   ├── routers/          # auth, users, reports, decision, scores, spots, species, techniques, solunar, health, internal
+│   ├── schemas/          # Pydantic istek/yanıt şemaları (camelCase JSON)
+│   ├── services/         # scoring, rules, mode, decision, weather, solunar, reports, cache_store
+│   ├── models/           # tables.py (SQLModel) + Pydantic referans modelleri + enums.py
+│   └── data/             # spots.json, species.json, rules.yaml, rules_schema.json
 ├── docs/
 └── INSTRUCTIONS.md
 ```
@@ -118,12 +138,12 @@ fishcast/
 
 1. **HARDCODE YASAK:** Balıkçılık bilgisi ASLA kodda if/else ile yazılmaz. Spot metadata → `spots.json`, domain kuralları → `rules.yaml`. Kod generic kalır.
 2. **Tüm enum'lar TEK canonical listeden gelir** → `API_CONTRACTS.md § Canonical Types`. Her dosya aynı enum'ları kullanır.
-3. **MAP→ARRAY transform:** Firestore MAP, API ARRAY. Transform API layer'da. Kuralı `API_CONTRACTS.md § MAP vs ARRAY Transform`'de TEK YERDE tanımlı.
+3. **MAP→ARRAY transform:** Motor MAP üretir, API ARRAY döner. Transform API layer'da. Kuralı `API_CONTRACTS.md § MAP vs ARRAY Transform`'de TEK YERDE tanımlı.
 4. **Contract Version bump:** Major feature/schema değişikliğinde version artar, tüm dosyalarda güncellenir.
 5. **Koordinat doğruluğu:** approx koordinatlar `accuracy:"approx"` olarak işaretlenmeli. Verified olmayan koordinatı verified olarak sunma.
 6. **Zod (frontend) + Pydantic (backend)** → tüm API response'lar validate edilir.
 7. **solunar:** HER YERDE ARRAY — `majorPeriods[]`, `minorPeriods[]`.
-8. **Fotoğraf:** Client → Firebase Storage → `photoUrl`. Base64 YASAK.
+8. **Fotoğraf:** Yalnızca `https://` adresi olarak `photoUrl`. Base64 YASAK (şema doğrular).
 9. **Her score/decision doc:** `meta.contractVersion` zorunlu.
 10. **rules.yaml:** Startup JSON Schema validate → geçersiz = crash.
 
@@ -228,7 +248,7 @@ CARDINAL_TO_TR = {
 8. Istanbul bilgisi kodda HARDCODE YASAK
 
 ## Referanslar
-- `docs/ARCHITECTURE.md` — Firestore şeması, spot metadata, data source policy
+- `docs/ARCHITECTURE.md` — katmanlar, veritabanı şeması (SQLModel), spot metadata, data source policy
 - `docs/SCORING_ENGINE.md` — Ağırlıklar, 31 kural (28 aktif + 3 disabled), mode derivation, NO-GO authority, category caps
 - `docs/API_CONTRACTS.md` — Decision Output v1, canonical types, MAP→ARRAY transform
 - `docs/TASKS.md` — 3 haftalık MVP + golden fixtures

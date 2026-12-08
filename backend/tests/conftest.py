@@ -1,9 +1,10 @@
 """FishCast test fixtures — shared across all P0 tests."""
 
-import yaml
-import pytest
 from pathlib import Path
 from unittest.mock import MagicMock
+
+import pytest
+import yaml
 
 DATA_DIR = Path(__file__).parent.parent / "app" / "data"
 
@@ -118,3 +119,85 @@ def mock_spot_bebek():
     spot.wind_exposure_map = {"NE": "favorable", "SW": "hostile"}
     spot.corridor_potential = 0.7
     return spot
+
+
+# ---------------------------------------------------------------------------
+# HTTP test altyapısı: her test kendi bellek içi veritabanıyla yeni bir uygulama
+# ---------------------------------------------------------------------------
+
+from collections.abc import Callable, Iterator  # noqa: E402
+
+from fastapi.testclient import TestClient  # noqa: E402
+
+from app.core.config import Settings  # noqa: E402
+from app.main import create_app  # noqa: E402
+
+REPORT_PAYLOAD = {
+    "spotId": "tarabya",
+    "species": "istavrit",
+    "quantity": 5,
+    "avgSize": "20cm",
+    "technique": "capari",
+}
+
+
+def make_settings(**overrides) -> Settings:
+    """Testler için güvenli varsayılanlar: bellek içi DB, offline, hız sınırı kapalı."""
+    base = {
+        "_env_file": None,
+        "environment": "test",
+        "database_url": "sqlite://",
+        "offline_mode": True,
+        "rate_limit_enabled": False,
+        "internal_secret": None,
+        "stormglass_api_key": None,
+    }
+    return Settings(**{**base, **overrides})
+
+
+@pytest.fixture
+def make_client() -> Iterator[Callable[..., TestClient]]:
+    """`make_client(offline_mode=False, ...)` ile özel ayarlı istemci üretir."""
+    opened: list[TestClient] = []
+
+    def _make(**overrides) -> TestClient:
+        client = TestClient(create_app(make_settings(**overrides)))
+        client.__enter__()
+        opened.append(client)
+        return client
+
+    yield _make
+    for client in opened:
+        client.__exit__(None, None, None)
+
+
+@pytest.fixture
+def client(make_client) -> TestClient:
+    """Varsayılan test istemcisi (offline, bellek içi DB)."""
+    return make_client()
+
+
+def register_and_login(
+    client: TestClient,
+    email: str = "balikci@example.com",
+    password: str = "gizli-parola-123",
+    display_name: str = "Kıyı Avcısı",
+) -> dict[str, str]:
+    """Kullanıcı oluşturur, giriş yapar ve Authorization başlığını döner."""
+    resp = client.post(
+        "/api/v1/auth/register",
+        json={"email": email, "password": password, "displayName": display_name},
+    )
+    assert resp.status_code == 201, resp.text
+    token = client.post("/api/v1/auth/token", data={"username": email, "password": password})
+    assert token.status_code == 200, token.text
+    return {"Authorization": f"Bearer {token.json()['access_token']}"}
+
+
+@pytest.fixture
+def auth_headers(client) -> dict[str, str]:
+    """Varsayılan istemcide oturum açmış bir kullanıcının başlıkları."""
+    return register_and_login(client)
+
+
+GUEST_HEADERS = {"X-Guest-Id": "guest_test_001", "X-Guest-Name": "Misafir%20Bal%C4%B1k%C3%A7%C4%B1"}

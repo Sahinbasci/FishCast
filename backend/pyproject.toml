@@ -1,0 +1,74 @@
+[project]
+name = "fishcast-api"
+version = "2.0.0"
+description = "FishCast — İstanbul kıyı balıkçılığı karar destek API'si (FastAPI)"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi[standard]>=0.165,<1.0",
+    "sqlmodel>=0.0.50",
+    "pydantic-settings>=2.16,<3",
+    "pyjwt>=2.15,<3",
+    "pwdlib[argon2]>=0.4,<1",
+    "ephem>=4.1,<5",
+    "pyyaml>=6,<7",
+    "jsonschema>=4.20,<5",
+    "psycopg[binary]>=3.2,<4",  # Postgres (Neon) sürücüsü
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9",
+    "pytest-asyncio>=1.0",
+    "pytest-cov>=6",
+    "ruff>=0.17",
+    "mypy>=1.15",
+]
+
+# `fastapi dev` / `fastapi run` bu giriş noktasını otomatik bulur.
+[tool.fastapi]
+entrypoint = "app.main:app"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+asyncio_default_fixture_loop_scope = "function"
+filterwarnings = ["error::DeprecationWarning:app.*"]
+
+[tool.coverage.run]
+source = ["app"]
+omit = ["app/__init__.py"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 110
+extend-exclude = ["venv", ".venv"]
+
+[tool.ruff.lint]
+select = [
+    "E", "F", "W",   # pycodestyle + pyflakes
+    "I",             # import sırası
+    "UP",            # modern Python sözdizimi
+    "B",             # olası hatalar (bugbear)
+    "SIM",           # sadeleştirme
+    "C4",            # comprehension
+    "PIE",
+    "ASYNC",         # async içinde bloklayan çağrılar
+    "BLE",           # her şeyi yutan except
+    "RUF100",        # gereksiz noqa
+]
+ignore = [
+    "E501",    # satır uzunluğu: okunabilirlik tercihi
+    "SIM108",  # ternary zorunluluğu: okunabilirlik tercihi
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["B", "SIM", "BLE"]
+"scripts/**" = ["BLE"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Header", "fastapi.Path", "fastapi.Security"]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+plugins = ["pydantic.mypy"]

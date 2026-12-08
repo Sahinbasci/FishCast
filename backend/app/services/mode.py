@@ -7,7 +7,7 @@ SCORING_ENGINE.md § Mode Derivation algoritmasını implement eder.
 from __future__ import annotations
 
 import logging
-from typing import Any, Optional
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -17,8 +17,8 @@ def derive_mode(
     weather: Any,
     solunar_data: dict[str, Any],
     spot: Any,
-    report_signals: Optional[dict[str, Any]] = None,
-    pressure_config: Optional[dict[str, Any]] = None,
+    report_signals: dict[str, Any] | None = None,
+    pressure_config: dict[str, Any] | None = None,
 ) -> str:
     """Tür davranış modunu derive eder.
 
@@ -44,9 +44,12 @@ def derive_mode(
         Mode string: "chasing" | "selective" | "holding".
     """
     # P1: Report signals override (last 24h community data)
-    if report_signals and report_signals.get("naturalBaitBias"):
-        if species_id in ("cinekop", "sarikanat", "lufer"):
-            return "selective"
+    if (
+        report_signals
+        and report_signals.get("naturalBaitBias")
+        and species_id in ("cinekop", "sarikanat", "lufer")
+    ):
+        return "selective"
 
     # P2: Extreme conditions → holding (config-driven thresholds)
     extreme_change = 3.0
@@ -84,9 +87,13 @@ def derive_mode(
                 is_onshore = True
                 break
 
-        if is_onshore and weather.wind_speed_kmh > 15 and shelter < 0.4:
-            if species_id in ("cinekop", "sarikanat"):
-                return "holding"
+        if (
+            is_onshore
+            and weather.wind_speed_kmh > 15
+            and shelter < 0.4
+            and species_id in ("cinekop", "sarikanat")
+        ):
+            return "holding"
     except (AttributeError, TypeError):
         pass
 

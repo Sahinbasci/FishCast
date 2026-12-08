@@ -1,182 +1,115 @@
-"""FishCast internal endpoints.
+"""İç uçlar: zamanlanmış hesaplama ve deploy doğrulaması.
 
-POST /internal/calculate-scores — Cloud Scheduler cron trigger.
-GET /_meta — Deploy guard: runtime config inspection.
-Tüm 16 mera × 5 Tier1 tür hesaplar, Firestore'a yazar.
+POST /internal/calculate-scores — günlük kararı hesaplar ve arşivler (GET: Vercel Cron)
+GET  /_meta                     — çalışma zamanı ayarları (deploy guard)
 """
 
 from __future__ import annotations
 
-import logging
-import os
-from datetime import datetime, timezone
-from typing import Any, Optional
+from typing import Literal
 
-from fastapi import APIRouter, Header, HTTPException, Request
+from fastapi import APIRouter, Depends
+from sqlmodel import col, select
 
-from app.models.spot import SpotOut
-from app.services.decision import compute_spot_scores, generate_decision
-from app.services.firebase import get_firestore_db
-from app.services.solunar import compute_solunar
-from app.services.weather import get_weather
+from app.core.errors import ErrorResponse
+from app.core.versions import RULESET_VERSION
+from app.db import utcnow
+from app.dependencies import CatalogDep, ConditionsDep, SessionDep, SettingsDep, verify_internal_secret
+from app.models.tables import DailySnapshot
+from app.schemas.meta import CalculateScoresResult, DataSourceAvailability, MetaResponse
+from app.services.decision import generate_decision
+from app.services.reports import get_report_signals_map
 
-logger = logging.getLogger(__name__)
-
-router = APIRouter()
-
-# --- Internal auth helper ---
-_INTERNAL_SECRET = os.getenv("INTERNAL_SECRET", "")
-
-
-def _verify_internal_auth(x_internal_secret: Optional[str]) -> None:
-    """Verify shared secret for internal endpoints.
-
-    If INTERNAL_SECRET env is set, requests MUST provide matching header.
-    If INTERNAL_SECRET is empty (local dev), auth is skipped with a warning.
-    """
-    if not _INTERNAL_SECRET:
-        logger.warning("INTERNAL_SECRET not set — internal endpoints unprotected (dev mode)")
-        return
-    if x_internal_secret != _INTERNAL_SECRET:
-        raise HTTPException(status_code=403, detail="Invalid or missing X-Internal-Secret")
+router = APIRouter(tags=["Internal"])
 
 
 @router.post(
     "/internal/calculate-scores",
-    summary="Skor hesaplama cron trigger",
-    description="Tüm 16 mera için skorları hesaplar ve Firestore'a yazar. Cloud Scheduler 3h'te bir çağırır.",
+    response_model=CalculateScoresResult,
+    summary="Günlük kararı hesapla ve arşivle",
+    dependencies=[Depends(verify_internal_secret)],
+    responses={403: {"model": ErrorResponse, "description": "İç erişim anahtarı geçersiz"}},
 )
-async def calculate_scores(
-    request: Request,
-    x_internal_secret: Optional[str] = Header(None, alias="X-Internal-Secret"),
-) -> dict[str, Any]:
-    """Tüm meraların skorlarını hesaplar ve Firestore'a yazar.
+def calculate_scores(
+    catalog: CatalogDep,
+    conditions: ConditionsDep,
+    session: SessionDep,
+) -> CalculateScoresResult:
+    """Cron (Vercel Cron / Cloud Scheduler) tarafından çağrılır.
 
-    1. Weather + Solunar verisi topla
-    2. Her mera için: tür skorları + mode derivation
-    3. Firestore: scores/{date}/spots/{spotId}
-    4. Decision doc: decisions/{date}
-
-    Returns:
-        Hesaplama sonuç özeti.
+    O günün kararını üretir ve `daily_snapshots` tablosuna yazar (varsa günceller).
+    Böylece `GET /decision/history` geçmiş günleri gösterebilir.
     """
-    _verify_internal_auth(x_internal_secret)
+    signals = get_report_signals_map(session, [s.id for s in catalog.spots])
+    decision = generate_decision(
+        spots=catalog.spots,
+        weather=conditions.weather,
+        solunar_data=conditions.solunar,
+        rules=catalog.rules,
+        now=conditions.now,
+        report_signals_map=signals,
+        scoring_config=catalog.scoring_config,
+        seasonality_config=catalog.seasonality_config,
+    )
 
-    spots: list[SpotOut] = request.app.state.spots
-    rules = getattr(request.app.state, "rules", [])
-    stormglass_key = getattr(request.app.state, "stormglass_api_key", None)
+    date_str = conditions.now.date().isoformat()
+    snapshot = session.exec(
+        select(DailySnapshot).where(col(DailySnapshot.date) == date_str, col(DailySnapshot.kind) == "decision")
+    ).first() or DailySnapshot(date=date_str, kind="decision", payload={})
+    snapshot.payload = decision
+    snapshot.generated_at = utcnow()
+    session.add(snapshot)
+    session.commit()
 
-    now = datetime.now(tz=timezone.utc)
-    date_str = now.strftime("%Y-%m-%d")
-
-    logger.info("Skor hesaplama başladı: %s — %d mera", date_str, len(spots))
-
-    # Fetch weather and solunar (pass Firestore db for Stormglass cache fallback)
-    db = get_firestore_db()
-    weather = await get_weather(stormglass_api_key=stormglass_key, firestore_db=db)
-    solunar_data = compute_solunar()
-
-    # v1.3: Pass configs for DI
-    scoring_config = getattr(request.app.state, "scoring_config", None)
-    seasonality_config = getattr(request.app.state, "seasonality_config", None)
-
-    # Calculate scores for all spots
-    spot_results: dict[str, dict[str, Any]] = {}
-    for spot in spots:
-        spot_results[spot.id] = compute_spot_scores(
-            spot=spot,
-            weather=weather,
-            solunar_data=solunar_data,
-            rules=rules,
-            now=now,
-            scoring_config=scoring_config,
-            seasonality_config=seasonality_config,
-        )
-
-    # Write to Firestore
-    db = get_firestore_db()
-    firestore_written = 0
-
-    if db:
-        try:
-            # Write score documents: scores/{date}/spots/{spotId}
-            for spot in spots:
-                result = spot_results[spot.id]
-                doc_ref = db.collection("scores").document(date_str).collection("spots").document(spot.id)
-                doc_ref.set({
-                    "spotId": spot.id,
-                    "date": date_str,
-                    "meta": {
-                        "contractVersion": "1.4.2",
-                        "generatedAt": now.isoformat(),
-                        "timezone": "Europe/Istanbul",
-                    },
-                    "overallScore": result["overallScore"],
-                    "noGo": result["noGo"],
-                    "weather": weather.to_dict(),
-                    "solunar": solunar_data,
-                    "speciesScores": result["speciesScores"],
-                    "activeRules": result["activeRules"],
-                })
-                firestore_written += 1
-
-            # Generate and write decision doc
-            decision = generate_decision(
-                spots=spots,
-                weather=weather,
-                solunar_data=solunar_data,
-                rules=rules,
-                now=now,
-                scoring_config=scoring_config,
-                seasonality_config=seasonality_config,
-            )
-            db.collection("decisions").document(date_str).set(decision)
-            firestore_written += 1
-
-            logger.info("Firestore'a %d doküman yazıldı", firestore_written)
-        except Exception as e:
-            logger.error("Firestore yazma hatası: %s", e)
-
-    logger.info("Skor hesaplama tamamlandı: %d mera işlendi", len(spots))
-
-    return {
-        "status": "completed",
-        "date": date_str,
-        "spotsProcessed": len(spots),
-        "firestoreWritten": firestore_written,
-        "dataQuality": weather.data_quality.value,
-        "dataIssues": weather.data_issues,
-    }
+    return CalculateScoresResult(
+        status="completed",
+        date=date_str,
+        spots_processed=len(catalog.spots),
+        snapshots_written=1,
+        data_quality=conditions.weather.data_quality,
+        data_issues=conditions.weather.data_issues,
+    )
 
 
-@router.get(
-    "/_meta",
-    summary="Deploy meta bilgisi",
-    description="Calisma ortami bilgisi. Deploy dogrulamasi icin kullanilir.",
+# Vercel Cron yalnızca GET isteği atar; aynı işlevi GET ile de sunuyoruz.
+router.add_api_route(
+    "/internal/calculate-scores",
+    calculate_scores,
+    methods=["GET"],
+    response_model=CalculateScoresResult,
+    dependencies=[Depends(verify_internal_secret)],
+    operation_id="calculate_scores_cron",
+    summary="Günlük kararı hesapla (cron, GET)",
 )
-async def get_meta(request: Request) -> dict[str, Any]:
-    """Runtime configuration for deploy verification.
 
-    Returns offlineMode, allowTraceFull, rulesetVersion, rulesCount, buildSha.
-    Used by deploy.yml to assert production safety invariants.
-    """
-    rules = getattr(request.app.state, "rules", [])
-    active_rules = [r for r in rules if r.get("enabled", True)]
-    disabled_rules = [r for r in rules if not r.get("enabled", True)]
-    return {
-        "offlineMode": getattr(request.app.state, "offline_mode", False),
-        "allowTraceFull": getattr(request.app.state, "allow_trace_full", False),
-        "rulesetVersion": "20260223.1",
-        "rulesCount": len(rules),
-        "activeRulesCount": len(active_rules),
-        "disabledRulesCount": len(disabled_rules),
-        "disabledRuleIds": [r["id"] for r in disabled_rules],
-        "buildSha": os.getenv("GIT_SHA", "unknown"),
-        "dataSourceAvailability": {
-            "openMeteo": True,
-            "stormglass": bool(getattr(request.app.state, "stormglass_api_key", None)),
-            "rainData": False,
-            "currentSpeed": False,
-            "windHistory48h": False,
-        },
-    }
+
+def _database_backend(url: str) -> Literal["sqlite", "postgresql", "other"]:
+    if url.startswith("sqlite"):
+        return "sqlite"
+    if url.startswith("postgresql"):
+        return "postgresql"
+    return "other"
+
+
+@router.get("/_meta", response_model=MetaResponse, summary="Deploy meta bilgisi")
+async def get_meta(catalog: CatalogDep, settings: SettingsDep) -> MetaResponse:
+    """Deploy sonrası güvenlik değişmezlerini doğrulamak için (ör. production'da offlineMode=false)."""
+    return MetaResponse(
+        environment=settings.environment,
+        offline_mode=settings.offline_mode,
+        allow_trace_full=settings.allow_trace_full,
+        ruleset_version=RULESET_VERSION,
+        rules_count=len(catalog.rules),
+        active_rules_count=len(catalog.active_rules),
+        disabled_rules_count=len(catalog.disabled_rules),
+        disabled_rule_ids=[r["id"] for r in catalog.disabled_rules],
+        build_sha=settings.git_sha,
+        database_backend=_database_backend(settings.database_url),
+        data_source_availability=DataSourceAvailability(
+            open_meteo=not settings.offline_mode,
+            stormglass=settings.stormglass_api_key is not None and not settings.offline_mode,
+            rain_data=False,
+            current_speed=False,
+            wind_history_48h=False,
+        ),
+    )

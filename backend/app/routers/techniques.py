@@ -1,61 +1,31 @@
-"""FishCast techniques (teknikler) endpoints.
-
-7 avlanma tekniğini listeler.
-Veri kaynağı: startup'ta yüklenen techniques.json (app.state).
-"""
+"""Avlanma teknikleri (7 teknik)."""
 
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException, Request
+from typing import Annotated
 
+from fastapi import APIRouter, HTTPException, Path, status
+
+from app.core.errors import RESPONSES_404
+from app.dependencies import CatalogDep
 from app.models.technique import TechniqueOut
 
-router = APIRouter()
+router = APIRouter(prefix="/techniques", tags=["Techniques"])
 
 
-@router.get(
-    "/techniques",
-    response_model=list[TechniqueOut],
-    summary="Tüm teknikleri listele",
-    description="7 avlanma tekniğini döner.",
-)
-async def list_techniques(request: Request) -> list[TechniqueOut]:
-    """Tüm avlanma tekniklerini döner.
-
-    Args:
-        request: FastAPI request (app.state erişimi için).
-
-    Returns:
-        Teknik listesi.
-    """
-    return request.app.state.techniques
+@router.get("", response_model=list[TechniqueOut], summary="Teknikleri listele")
+async def list_techniques(catalog: CatalogDep) -> list[TechniqueOut]:
+    """Çapari, LRF, spin, shore jig, surf, yemli dip, kurşun arkası."""
+    return catalog.techniques
 
 
-@router.get(
-    "/techniques/{technique_id}",
-    response_model=TechniqueOut,
-    summary="Tek teknik detayı",
-    description="Belirtilen ID'ye sahip tekniğin detaylarını döner.",
-)
-async def get_technique(request: Request, technique_id: str) -> TechniqueOut:
-    """Tek bir tekniğin detayını döner.
-
-    Args:
-        request: FastAPI request (app.state erişimi için).
-        technique_id: Teknik kimliği (örn: "spin", "lrf").
-
-    Returns:
-        Teknik detayı.
-
-    Raises:
-        HTTPException: Teknik bulunamazsa 404.
-    """
-    techniques: list[TechniqueOut] = request.app.state.techniques
-
-    for technique in techniques:
-        if technique.id == technique_id:
-            return technique
-
-    raise HTTPException(
-        status_code=404, detail=f"Teknik bulunamadı: {technique_id}"
-    )
+@router.get("/{technique_id}", response_model=TechniqueOut, summary="Teknik ayrıntısı", responses=RESPONSES_404)
+async def get_technique(
+    catalog: CatalogDep,
+    technique_id: Annotated[str, Path(description="Teknik kimliği", examples=["lrf"])],
+) -> TechniqueOut:
+    """Açıklama, hedef türler ve kullanım ipuçları."""
+    match = next((t for t in catalog.techniques if t.id.value == technique_id), None)
+    if match is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Teknik bulunamadı: {technique_id}")
+    return match

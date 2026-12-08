@@ -3,7 +3,7 @@
 Ensures per-category and total caps are enforced with trace data.
 """
 
-from app.services.rules import evaluate_rules, build_rule_context, TIER1_SPECIES
+from app.services.rules import TIER1_SPECIES, build_rule_context, evaluate_rules
 
 
 class TestCategoryCaps:

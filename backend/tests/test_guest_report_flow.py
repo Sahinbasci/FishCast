@@ -2,19 +2,7 @@
 
 from __future__ import annotations
 
-from unittest.mock import patch
-
-import pytest
 from fastapi.testclient import TestClient
-
-
-@pytest.fixture
-def client():
-    """Create test client with Firebase initialization disabled."""
-    with patch("app.services.firebase.initialize_firebase"):
-        from app.main import app
-        with TestClient(app) as c:
-            yield c
 
 
 def test_guest_can_create_report_and_read_own_history(client: TestClient):

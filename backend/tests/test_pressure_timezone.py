@@ -4,9 +4,10 @@ Verifies that _compute_pressure_change_3h() uses Istanbul local hour
 (not UTC) when indexing into the hourly pressure array.
 """
 
-import pytest
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from zoneinfo import ZoneInfo
+
+import pytest
 
 from app.services.weather import _compute_pressure_change_3h
 
@@ -37,7 +38,7 @@ class TestPressureChange3h:
         UTC 10:00 = Istanbul 13:00 (UTC+3).
         Should compute hourly[13] - hourly[10] = 3.0
         """
-        now_utc = datetime(2026, 2, 23, 10, 0, 0, tzinfo=timezone.utc)
+        now_utc = datetime(2026, 2, 23, 10, 0, 0, tzinfo=UTC)
         result = _compute_pressure_change_3h(hourly_24, now=now_utc)
         # Istanbul hour is 13 (UTC+3), so [13] - [10] = 3.0
         assert result == pytest.approx(3.0)

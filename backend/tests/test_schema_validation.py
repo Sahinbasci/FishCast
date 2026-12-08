@@ -5,10 +5,10 @@ all IDs unique, all rules have category.
 """
 
 import json
-import yaml
 from pathlib import Path
 
 import jsonschema
+import yaml
 
 DATA_DIR = Path(__file__).parent.parent / "app" / "data"
 

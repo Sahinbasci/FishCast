@@ -1,42 +1,59 @@
 # ARCHITECTURE.md — FishCast Teknik Mimari
 
-> Contract Version: 1.4.2 | 2026-02-23
+> Contract Version: 1.5.0 | API 2.0.0 | 2026-12-08
 
 ## Sistem Diagramı
 ```
-┌──────────────┐    ┌────────────────┐    ┌─────────────────┐
-│  Next.js App │───▶│ FastAPI Backend │───▶│ Open-Meteo      │
-│  (Vercel)    │◀───│ (Cloud Run)    │◀───│ Stormglass      │
-│              │    │                │    │ ephem (solunar)  │
-│ Decision UI  │    │ Decision Svc   │    │ Firebase         │
-│ Map + Scores │    │ Scoring Engine │    └─────────────────┘
-│ Reports      │    │ Rule Engine    │
-└──────────────┘    │ Mode Engine    │
-                    └────────────────┘
-                           │
-                    Firebase Firestore
+┌──────────────┐    ┌──────────────────────────┐    ┌─────────────────┐
+│  Next.js App │───▶│ FastAPI Backend (v2.0)   │───▶│ Open-Meteo      │
+│  (Vercel)    │◀───│                          │◀───│ Stormglass      │
+│              │    │ routers/  → HTTP katmanı │    │ ephem (solunar) │
+│ Decision UI  │    │ dependencies.py → DI     │    └─────────────────┘
+│ Map + Scores │    │ services/ → motor + iş   │
+│ Reports      │    │ schemas/  → Pydantic I/O │
+│ Live (SSE)   │    │ core/     → config, JWT, │
+└──────────────┘    │   middleware, rate limit │
+                    └────────────┬─────────────┘
+                                 │ SQLModel (SQLAlchemy 2)
+                    ┌────────────┴─────────────┐
+                    │ SQLite (yerel/test)      │
+                    │ Postgres / Neon (prod)   │
+                    └──────────────────────────┘
 ```
 
+### Katmanlar
+| Katman | Sorumluluk |
+|---|---|
+| `app/main.py` | `create_app()` fabrikası: lifespan, middleware, router'lar, OpenAPI |
+| `app/core/` | `Settings` (pydantic-settings), JWT + Argon2, hız sınırı, ASGI middleware, hata biçimi |
+| `app/dependencies.py` | Tipli `Annotated` bağımlılıklar: `SessionDep`, `CatalogDep`, `CurrentUserDep`, `IdentityDep`, `ConditionsDep`, `ValidSpotDep` |
+| `app/routers/` | İnce HTTP katmanı; her uçta `response_model` |
+| `app/schemas/` | İstek/yanıt şemaları (camelCase JSON ↔ snake_case Python) |
+| `app/services/` | Skor/kural/mod motoru (saf fonksiyonlar), rapor iş mantığı, önbellek |
+| `app/models/tables.py` | SQLModel tabloları |
+| `app/catalog.py` | `app/data/*.json|yaml` açılışta yüklenir ve doğrulanır |
+
 ## Veri Akışı
-### Skor + Decision (3 saatte bir — Cloud Scheduler)
-1. `POST /internal/calculate-scores`
-2. Hava + solunar verileri topla, normalize et (units table)
-3. Her mera için: tür skorları + mode derivation
-4. Region arası en iyi mera seçimi → decision doc
-5. Firestore: `scores/{date}/spots/{spotId}` + `decisions/{date}`
+### Günlük karar arşivi (cron)
+1. `POST /internal/calculate-scores` (Vercel Cron için `GET` + `Authorization: Bearer <INTERNAL_SECRET>`)
+2. Hava + solunar verileri toplanır, normalize edilir (units table)
+3. Her mera için tür skorları + mode derivation, bölge bazında en iyi mera
+4. Sonuç `daily_snapshots` tablosuna yazılır (gün başına tek kayıt, upsert)
+5. `GET /decision/history` arşivi özetler
 
 ### Av Raporu
-1. Client → Firebase Storage direct upload → photoUrl
-2. `POST /reports` (photoUrl + tür + teknik + yem)
-3. Backend: validate + weatherSnapshot auto-fill
-4. reportSignals24h güncelle
+1. `POST /reports` — JWT (kayıtlı) ya da `X-Guest-Id` (misafir) kimliğiyle
+2. Doğrulama (tür/teknik enum, `\d+cm`, yalnızca `https://` fotoğraf adresi) + hız sınırı (20/dk)
+3. `catch_reports` tablosuna yazılır
+4. Son 24 saatin raporları `reportSignals24h` olarak karar motoruna girer (tek sorgu)
+5. `GET /reports/live` (SSE) yeni raporu anonim olarak yayınlar
 
 ## Units Table
-> Ref: `INSTRUCTIONS.md § Units Table`. Tüm Firestore fieldları, API ve scoring aynı birimleri kullanır.
+> Ref: `INSTRUCTIONS.md § Units Table`. Veritabanı, API ve scoring aynı birimleri kullanır.
 
-## Database Şeması (Firestore)
+## Statik Alan Verisi
 
-### Collection: `spots`
+### Meralar (`app/data/spots.json`)
 
 ```json
 {
@@ -219,68 +236,61 @@ Spots may include these additional fields (all Optional with safe defaults in co
 ```
 Code handles missing fields via `Optional[...] = None` defaults.
 
-### Config Loading (v1.3)
-At startup, `main.py` lifespan loads:
-- `scoring_config.yaml` → `app.state.scoring_config` (weights, temps, caps, thresholds)
-- `seasonality.yaml` → `app.state.seasonality_config` (per-species season data)
-- Validation: all species keys must exist in `SpeciesId` enum, else fail-fast
+### Config Loading (v2.0)
+Açılışta `app/catalog.py::load_catalog()` tüm statik veriyi yükler ve değişmez bir `Catalog` nesnesine koyar
+(`app.state.catalog`; router'lara `CatalogDep` ile enjekte edilir):
+- `spots.json`, `species.json`, `techniques.json` → Pydantic doğrulaması
+- `rules.yaml` → JSON Schema doğrulaması (geçersiz → uygulama açılmaz)
+- `scoring_config.yaml`, `seasonality.yaml` → tüm tür anahtarları `SpeciesId` enum'unda olmalı, aksi halde fail-fast
+- Tekrarlayan mera kimliği → fail-fast
 
-### Collection: `scores`
-Path: `scores/{YYYY-MM-DD}/spots/{spotId}` (subcollection)
+## Veritabanı Şeması (SQLModel, v2.0)
 
-```json
-{
-  "spotId": "bebek",
-  "date": "2026-02-19",
-  "meta": {"contractVersion":"1.3","generatedAt":"2026-02-22T06:00:00Z","timezone":"Europe/Istanbul"},
-  "overallScore": 72,
-  "noGo": {"isNoGo": false, "reasonsTR": []},
-  "weather": {
-    "windSpeedKmh": 12, "windDirDeg": 45, "windDirectionCardinal": "NE",
-    "windDirectionTR": "poyraz", "pressureHpa": 1018, "pressureChange3hHpa": -1.5,
-    "pressureTrend": "falling", "airTempC": 14, "seaTempC": 12.5,
-    "waveHeightM": 0.4, "cloudCoverPct": 45
-  },
-  "dataSources": {
-    "pressure": {"provider":"open_meteo","status":"ok","updatedAt":"2026-02-19T06:00:00Z"},
-    "seaTemp": {"provider":"stormglass","status":"ok","updatedAt":"2026-02-19T03:00:00Z"},
-    "wind": {"provider":"open_meteo","status":"ok","updatedAt":"2026-02-19T06:00:00Z"}
-  },
-  "solunar": {
-    "majorPeriods": [{"start":"06:30","end":"08:30"},{"start":"18:45","end":"20:45"}],
-    "minorPeriods": [{"start":"12:15","end":"13:15"},{"start":"00:30","end":"01:30"}],
-    "moonPhase": "waxing_crescent", "moonIllumination": 35, "solunarRating": 0.7
-  },
-  "speciesScores": {
-    "cinekop": {
-      "score": 82, "suppressedByNoGo": false, "bestTime": "17:00-19:00",
-      "confidence0to1": 0.78, "seasonStatus": "peak", "mode": "selective",
-      "recommendedTechniques": ["kursun_arkasi","yemli_dip"],
-      "avoidTechniques": ["spin"],
-      "breakdown": {"pressure":0.85,"wind":0.90,"seaTemp":0.50,"solunar":0.70,"time":0.40,"seasonMultiplier":1.0,"seasonAdjustment":15,"rulesBonus":15}
-    }
-  },
-  "activeRules": [{"ruleId":"bebek_night_levrek","appliedBonus":12,"affectedSpecies":["levrek"],"messageTR":"Bebek gece levrek merkezi."}]
-}
+> v1.x'teki Firestore koleksiyonları (`scores`, `decisions`, `reports`) kaldırıldı.
+> Şema `SQLModel.metadata.create_all` ile açılışta kurulur. Zamanlar her zaman UTC saklanır (`UTCDateTime`).
+
+```
+users 1 ──── N catch_reports      (misafir raporlarında user_id NULL)
+users 1 ──── N favorite_spots     (kullanıcı silinirse CASCADE)
+cache_entries                      (Stormglass son ölçümü, 3 saat TTL)
+daily_snapshots                    (günlük karar arşivi, UNIQUE(date, kind))
 ```
 
-> **speciesScores:** Firestore=MAP, API=ARRAY. Transform kuralı: `API_CONTRACTS.md § MAP vs ARRAY Transform`.
-> **noGo:** Unified object. Tek kaynak: rule engine. Detay: `SCORING_ENGINE.md § NO-GO`.
+### `users`
+| Alan | Tip | Not |
+|---|---|---|
+| id | int PK | |
+| email | str, UNIQUE, index | küçük harfe çevrilerek saklanır |
+| display_name | str(80) | |
+| hashed_password | str | Argon2id (pwdlib) |
+| is_active | bool | |
+| created_at | timestamptz | |
 
-### Collection: `decisions`
-Path: `decisions/{YYYY-MM-DD}` — full schema: `API_CONTRACTS.md § GET /decision/today`.
+### `catch_reports`
+| Alan | Tip | Not |
+|---|---|---|
+| id | str(32) PK | uuid4 hex |
+| identity_type | `user` \| `guest` | |
+| owner_id | str(64) | kullanıcı no (metin) ya da misafir kimliği |
+| user_id | int FK → users.id, NULL | ON DELETE SET NULL |
+| display_name | str(80) | |
+| spot_id, species, technique | str | enum değerleri |
+| quantity | int (1–100) | |
+| avg_size | str | `\d+cm` |
+| bait, notes, photo_url | str, NULL | |
+| timestamp, created_at, updated_at | timestamptz | |
+| verified | bool | |
 
-### Collection: `reports`
-```json
-{
-  "id":"auto", "userId":"uid", "spotId":"bebek", "species":"cinekop",
-  "quantity":5, "avgSize":"15cm", "timestamp":"2026-02-19T17:30:00Z",
-  "photoUrl":"gs://fishcast-bucket/reports/...",
-  "technique":"kursun_arkasi", "bait":"istavrit_fileto", "notes":"...",
-  "verified":false,
-  "weatherSnapshot":{"pressureHpa":1018,"seaTempC":12.5,"windSpeedKmh":12,"windDirDeg":45}
-}
-```
+İndeksler: `(spot_id, timestamp)` — topluluk sinyalleri; `(identity_type, owner_id, timestamp)` — "raporlarım".
+
+### `favorite_spots`
+Bileşik PK `(user_id, spot_id)`, `created_at`.
+
+### `cache_entries`
+`key` PK, `value` JSON, `updated_at`.
+
+### `daily_snapshots`
+`id` PK, `date` (YYYY-MM-DD, İstanbul), `kind` (`decision`), `payload` JSON (tam Decision Output), `generated_at`.
 
 ## Enum Tanımları (Canonical)
 ```typescript

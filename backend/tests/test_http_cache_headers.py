@@ -2,19 +2,7 @@
 
 from __future__ import annotations
 
-from unittest.mock import patch
-
-import pytest
-from fastapi.testclient import TestClient
-
-
-@pytest.fixture
-def client():
-    """Create a test client with offline mode enabled for deterministic responses."""
-    with patch("app.main.initialize_firebase"), patch.dict("os.environ", {"OFFLINE_MODE": "true"}, clear=False):
-        from app.main import app
-        with TestClient(app) as c:
-            yield c
+import pytest  # noqa: F401  (conftest fixture'ları: client)
 
 
 class TestHttpCacheHeaders:

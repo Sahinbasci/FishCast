@@ -62,3 +62,7 @@ coverage/
 *.pfx
 credentials.json
 service-account*.json
+
+# Test kapsamı
+.coverage
+htmlcov/

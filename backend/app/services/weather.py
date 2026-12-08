@@ -1,7 +1,7 @@
 """FishCast weather service.
 
 Open-Meteo (hava) ve Stormglass (su) verilerini toplar, normalize eder.
-Fallback: Stormglass fail → Firestore cache → MONTHLY_SEA_TEMP.
+Fallback: Stormglass fail → kalıcı önbellek (veritabanı) → MONTHLY_SEA_TEMP.
 dataQuality derivation: live/cached/fallback.
 
 Units Table (INSTRUCTIONS.md):
@@ -15,13 +15,15 @@ import asyncio
 import logging
 import time
 from collections import OrderedDict
-from datetime import datetime, timezone
-from typing import Any, Optional
+from datetime import UTC, datetime
+from typing import Any, Protocol
 from zoneinfo import ZoneInfo
 
+import anyio
 import httpx
 
 from app.models.enums import DataQuality, PressureTrend
+from app.utils.clock import istanbul_now
 from app.utils.wind import degrees_to_cardinal_8
 
 logger = logging.getLogger(__name__)
@@ -33,13 +35,13 @@ ISTANBUL_LNG = 28.98
 
 # In-memory LRU cache for weather responses (avoids hammering external APIs)
 # OrderedDict for O(1) eviction, asyncio.Lock for concurrency safety
-_weather_cache: OrderedDict[str, tuple[float, "WeatherData"]] = OrderedDict()
+_weather_cache: OrderedDict[str, tuple[float, WeatherData]] = OrderedDict()
 _CACHE_TTL_SECONDS = 600  # 10 minutes
 _MAX_CACHE_SIZE = 50  # Max entries; evict LRU when exceeded
 _cache_lock = asyncio.Lock()
 
 
-async def _cache_get(key: str) -> "WeatherData | None":
+async def _cache_get(key: str) -> WeatherData | None:
     """Thread-safe LRU cache read with TTL check.
 
     On hit: moves entry to end (most-recently-used).
@@ -59,7 +61,7 @@ async def _cache_get(key: str) -> "WeatherData | None":
         return cached_data
 
 
-async def _cache_put(key: str, data: "WeatherData") -> None:
+async def _cache_put(key: str, data: WeatherData) -> None:
     """Thread-safe LRU cache write with bounded size.
 
     If cache exceeds MAX_CACHE_SIZE, evicts least-recently-used (first) entry.
@@ -164,7 +166,7 @@ def _compute_pressure_change_3h(
     if now is None:
         now = datetime.now(tz=ISTANBUL_TZ)
     elif now.tzinfo is None:
-        now = now.replace(tzinfo=timezone.utc).astimezone(ISTANBUL_TZ)
+        now = now.replace(tzinfo=UTC).astimezone(ISTANBUL_TZ)
     else:
         now = now.astimezone(ISTANBUL_TZ)
 
@@ -172,8 +174,9 @@ def _compute_pressure_change_3h(
     now_idx = min(istanbul_hour, len(pressure_hourly) - 1)
     past_idx = max(0, now_idx - 3)
 
-    if pressure_hourly[now_idx] is not None and pressure_hourly[past_idx] is not None:
-        return pressure_hourly[now_idx] - pressure_hourly[past_idx]
+    current, past = pressure_hourly[now_idx], pressure_hourly[past_idx]
+    if current is not None and past is not None:
+        return current - past
     return 0.0
 
 
@@ -193,8 +196,8 @@ class WeatherData:
         pressure_change_3h_hpa: float,
         air_temp_c: float,
         cloud_cover_pct: float,
-        sea_temp_c: Optional[float],
-        wave_height_m: Optional[float],
+        sea_temp_c: float | None,
+        wave_height_m: float | None,
         data_quality: DataQuality,
         data_issues: list[str],
     ):
@@ -213,7 +216,7 @@ class WeatherData:
         self.data_issues = data_issues
 
     def to_dict(self) -> dict[str, Any]:
-        """Firestore/API serialization için dict döner."""
+        """API/arşiv serileştirmesi için dict döner."""
         return {
             "windSpeedKmh": round(self.wind_speed_kmh, 1),
             "windDirDeg": self.wind_dir_deg,
@@ -234,7 +237,7 @@ class WeatherData:
 async def fetch_open_meteo(
     lat: float = ISTANBUL_LAT,
     lng: float = ISTANBUL_LNG,
-) -> Optional[dict[str, Any]]:
+) -> dict[str, Any] | None:
     """Open-Meteo API'den hava verisi çeker.
 
     Args:
@@ -244,7 +247,7 @@ async def fetch_open_meteo(
     Returns:
         Normalize edilmiş hava verisi dict veya None (hata durumunda).
     """
-    params = {
+    params: dict[str, str | float] = {
         "latitude": lat,
         "longitude": lng,
         "current": "temperature_2m,wind_speed_10m,wind_direction_10m,surface_pressure,cloud_cover",
@@ -283,7 +286,7 @@ async def fetch_open_meteo(
             "cloudCoverPct": cloud_cover_pct,
             "status": "ok",
         }
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — dış API sınırı: hata → varsayılan değerler
         logger.error("Open-Meteo fetch hatası: %s", e)
         return None
 
@@ -291,10 +294,10 @@ async def fetch_open_meteo(
 # --- Stormglass Fetch ---
 
 async def fetch_stormglass(
-    api_key: Optional[str] = None,
+    api_key: str | None = None,
     lat: float = ISTANBUL_LAT,
     lng: float = ISTANBUL_LNG,
-) -> Optional[dict[str, Any]]:
+) -> dict[str, Any] | None:
     """Stormglass API'den su verisi çeker.
 
     Args:
@@ -309,7 +312,7 @@ async def fetch_stormglass(
         logger.warning("Stormglass API key yok, fallback kullanılacak")
         return None
 
-    params = {
+    params: dict[str, str | float] = {
         "lat": lat,
         "lng": lng,
         "params": "waterTemperature,waveHeight",
@@ -335,62 +338,45 @@ async def fetch_stormglass(
             "waveHeightM": wave_height,
             "status": "ok",
         }
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — dış API sınırı: hata → önbellek/aylık ortalama
         logger.error("Stormglass fetch hatası: %s", e)
         return None
 
 
-# --- Stormglass Cache (Firestore) ---
+# --- Stormglass Cache (kalıcı, veritabanı tabanlı) ---
 
-async def get_cached_stormglass(db: Any) -> Optional[dict[str, Any]]:
-    """Firestore'dan Stormglass cache okur (3h TTL).
+class SeaCache(Protocol):
+    """Su verisi önbelleği arayüzü (bkz. app.services.cache_store.DbSeaCache)."""
 
-    Args:
-        db: Firestore client.
+    def get(self) -> dict[str, Any] | None:
+        """Geçerli (süresi dolmamış) kaydı döner, yoksa None."""
+        ...
 
-    Returns:
-        Cache'lenmiş su verisi veya None (expired/yok).
-    """
-    if db is None:
+    def set(self, sea_temp_c: float, wave_height_m: float | None) -> None:
+        """Son başarılı ölçümü saklar."""
+        ...
+
+
+async def get_cached_stormglass(sea_cache: SeaCache | None) -> dict[str, Any] | None:
+    """Önbellekten Stormglass verisini okur (bloklamamak için thread havuzunda)."""
+    if sea_cache is None:
         return None
     try:
-        doc_ref = db.collection("cache").document("stormglass_latest")
-        doc = doc_ref.get()
-        if doc.exists:
-            data = doc.to_dict()
-            updated_at = data.get("updatedAt")
-            if updated_at:
-                from datetime import timedelta
-                age = datetime.now(tz=timezone.utc) - updated_at
-                if age < timedelta(hours=3):
-                    return {
-                        "seaTempC": data.get("seaTempC"),
-                        "waveHeightM": data.get("waveHeightM"),
-                        "status": "cached",
-                    }
-    except Exception as e:
+        return await anyio.to_thread.run_sync(sea_cache.get)
+    except Exception as e:  # noqa: BLE001 — önbellek hatası hava verisini düşürmemeli
         logger.error("Stormglass cache okuma hatası: %s", e)
-    return None
+        return None
 
 
-async def set_stormglass_cache(db: Any, sea_temp_c: float, wave_height_m: Optional[float]) -> None:
-    """Stormglass verisini Firestore'a cache'ler.
-
-    Args:
-        db: Firestore client.
-        sea_temp_c: Su sıcaklığı (°C).
-        wave_height_m: Dalga yüksekliği (m).
-    """
-    if db is None:
+async def set_stormglass_cache(
+    sea_cache: SeaCache | None, sea_temp_c: float, wave_height_m: float | None
+) -> None:
+    """Stormglass verisini önbelleğe yazar."""
+    if sea_cache is None:
         return
     try:
-        doc_ref = db.collection("cache").document("stormglass_latest")
-        doc_ref.set({
-            "seaTempC": sea_temp_c,
-            "waveHeightM": wave_height_m,
-            "updatedAt": datetime.now(tz=timezone.utc),
-        })
-    except Exception as e:
+        await anyio.to_thread.run_sync(sea_cache.set, sea_temp_c, wave_height_m)
+    except Exception as e:  # noqa: BLE001 — önbellek hatası hava verisini düşürmemeli
         logger.error("Stormglass cache yazma hatası: %s", e)
 
 
@@ -401,7 +387,7 @@ def _offline_weather() -> WeatherData:
 
     Zero external API calls. Used by smoke tests and CI.
     """
-    month = datetime.now().month
+    month = istanbul_now().month
     return WeatherData(
         wind_speed_kmh=10.0,
         wind_dir_deg=45,
@@ -419,8 +405,8 @@ def _offline_weather() -> WeatherData:
 # --- Composite Weather Fetch ---
 
 async def get_weather(
-    stormglass_api_key: Optional[str] = None,
-    firestore_db: Any = None,
+    stormglass_api_key: str | None = None,
+    sea_cache: SeaCache | None = None,
     lat: float = ISTANBUL_LAT,
     lng: float = ISTANBUL_LNG,
     offline_mode: bool = False,
@@ -429,11 +415,11 @@ async def get_weather(
 
     Provider priority:
         1. Open-Meteo (hava) — fail durumunda default values
-        2. Stormglass (su) — fail -> Firestore cache -> MONTHLY_SEA_TEMP fallback
+        2. Stormglass (su) — fail -> kalici onbellek -> MONTHLY_SEA_TEMP fallback
 
     Args:
         stormglass_api_key: Stormglass API key (opsiyonel).
-        firestore_db: Firestore client (cache icin, opsiyonel).
+        sea_cache: Su verisi icin kalici onbellek (opsiyonel).
         lat: Enlem.
         lng: Boylam.
         offline_mode: True ise external API cagrilmaz (fixture doner).
@@ -476,8 +462,8 @@ async def get_weather(
 
     # --- Stormglass ---
     sea_data = await fetch_stormglass(stormglass_api_key, lat, lng)
-    sea_temp_c: Optional[float] = None
-    wave_height_m: Optional[float] = None
+    sea_temp_c: float | None = None
+    wave_height_m: float | None = None
 
     if sea_data and sea_data.get("seaTempC") is not None:
         # Live data
@@ -485,10 +471,10 @@ async def get_weather(
         wave_height_m = sea_data.get("waveHeightM")
         quality_flags.append("live")
         # Cache for future
-        await set_stormglass_cache(firestore_db, sea_temp_c, wave_height_m)
+        await set_stormglass_cache(sea_cache, sea_temp_c, wave_height_m)
     else:
-        # Try Firestore cache
-        cached = await get_cached_stormglass(firestore_db)
+        # Kalici onbellek
+        cached = await get_cached_stormglass(sea_cache)
         if cached and cached.get("seaTempC") is not None:
             sea_temp_c = cached["seaTempC"]
             wave_height_m = cached.get("waveHeightM")
@@ -496,7 +482,7 @@ async def get_weather(
             quality_flags.append("cached")
         else:
             # MONTHLY_SEA_TEMP fallback
-            month = datetime.now().month
+            month = istanbul_now().month
             sea_temp_c = MONTHLY_SEA_TEMP[month]
             wave_height_m = None
             data_issues.append(

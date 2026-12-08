@@ -17,10 +17,12 @@ import json
 import logging
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
-import yaml
 import jsonschema
+import yaml
+
+from app.utils.clock import istanbul_now
 
 logger = logging.getLogger(__name__)
 
@@ -222,16 +224,16 @@ def build_rule_context(
     weather: Any,
     spot: Any,
     solunar_data: dict[str, Any],
-    now: Optional[datetime] = None,
-    daylight_data: Optional[dict[str, Any]] = None,
-    water_mass_proxy: Optional[dict[str, Any]] = None,
+    now: datetime | None = None,
+    daylight_data: dict[str, Any] | None = None,
+    water_mass_proxy: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Rule evaluation için context dict oluşturur.
 
     v1.3: isDaylight, waterMassProxy, shelteredFrom added.
     """
     if now is None:
-        now = datetime.now()
+        now = istanbul_now()
 
     ctx = {
         "windSpeedKmh": weather.wind_speed_kmh,
@@ -308,8 +310,8 @@ class RuleResult:
 def evaluate_rules(
     rules: list[dict[str, Any]],
     context: dict[str, Any],
-    species_list: Optional[list[str]] = None,
-    scoring_config: Optional[dict[str, Any]] = None,
+    species_list: list[str] | None = None,
+    scoring_config: dict[str, Any] | None = None,
 ) -> RuleResult:
     """Tüm kuralları evaluate eder ve category-based caps ile conflict resolution uygular.
 

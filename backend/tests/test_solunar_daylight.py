@@ -1,13 +1,13 @@
 """P0: Daylight computation tests (G4)."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 
 class TestComputeDaylight:
     def test_midday_is_daylight(self):
         """Istanbul midday should be daylight."""
         from app.services.solunar import compute_daylight
-        date = datetime(2026, 6, 21, 9, 0, tzinfo=timezone.utc)  # noon Istanbul
+        date = datetime(2026, 6, 21, 9, 0, tzinfo=UTC)  # noon Istanbul
         result = compute_daylight(date)
 
         assert result["isDaylight"] is True
@@ -18,7 +18,7 @@ class TestComputeDaylight:
     def test_midnight_is_not_daylight(self):
         """Istanbul midnight should not be daylight."""
         from app.services.solunar import compute_daylight
-        date = datetime(2026, 6, 21, 21, 0, tzinfo=timezone.utc)  # midnight Istanbul
+        date = datetime(2026, 6, 21, 21, 0, tzinfo=UTC)  # midnight Istanbul
         result = compute_daylight(date)
 
         assert result["isDaylight"] is False
@@ -26,7 +26,7 @@ class TestComputeDaylight:
     def test_sunrise_sunset_format(self):
         """Sunrise/sunset should be HH:MM format."""
         from app.services.solunar import compute_daylight
-        date = datetime(2026, 3, 21, 9, 0, tzinfo=timezone.utc)
+        date = datetime(2026, 3, 21, 9, 0, tzinfo=UTC)
         result = compute_daylight(date)
 
         assert ":" in result["sunriseLocal"]

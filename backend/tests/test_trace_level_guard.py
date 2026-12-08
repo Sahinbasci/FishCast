@@ -1,15 +1,19 @@
 """v1.3.2: Trace level guard tests.
 
 Ensures ALLOW_TRACE_FULL env var gates traceLevel=full in routers.
-Tests the guard logic directly (no HTTP server needed).
+Router'ların kullandığı resolve_trace_level fonksiyonunu doğrudan test eder.
 """
 
 from __future__ import annotations
 
+from app.core.versions import CONTRACT_VERSION
+from app.dependencies import resolve_trace_level
+from tests.conftest import make_settings
+
 
 def _apply_trace_guard(trace_level: str, allow_trace_full: bool) -> str:
-    """Reproduce the trace guard logic from routers."""
-    return trace_level if trace_level != "full" or allow_trace_full else "minimal"
+    """Router'ların kullandığı gerçek koruma fonksiyonu."""
+    return resolve_trace_level(trace_level, make_settings(allow_trace_full=allow_trace_full))
 
 
 class TestTraceLevelGuard:
@@ -41,7 +45,7 @@ class TestTraceLevelGuard:
 
         # Simulate what routers do
         meta: dict[str, str] = {
-            "contractVersion": "1.4.2",
+            "contractVersion": CONTRACT_VERSION,
             "generatedAt": "2026-02-22T10:00:00Z",
             "timezone": "Europe/Istanbul",
         }
@@ -59,7 +63,7 @@ class TestTraceLevelGuard:
         applied = _apply_trace_guard(trace_level, allow_full)
 
         meta: dict[str, str] = {
-            "contractVersion": "1.4.2",
+            "contractVersion": CONTRACT_VERSION,
             "generatedAt": "2026-02-22T10:00:00Z",
             "timezone": "Europe/Istanbul",
         }

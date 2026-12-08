@@ -6,7 +6,7 @@ Rules without an `enabled` field default to active (enabled: true).
 
 import pytest
 
-from app.services.rules import evaluate_rules, load_and_validate_rules, TIER1_SPECIES
+from app.services.rules import TIER1_SPECIES, evaluate_rules, load_and_validate_rules
 
 
 class TestDisabledRuleMechanism:

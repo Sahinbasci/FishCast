@@ -14,12 +14,13 @@ import json
 import sys
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 # Add backend to path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import yaml
+
 from app.models.enums import DataQuality, PressureTrend
 from app.models.spot import SpotOut
 from app.services.decision import generate_decision
@@ -39,10 +40,10 @@ class MockWeather:
         pressure_change_3h_hpa: float = -0.5,
         air_temp_c: float = 12.0,
         cloud_cover_pct: float = 40.0,
-        sea_temp_c: Optional[float] = 14.0,
-        wave_height_m: Optional[float] = 0.3,
+        sea_temp_c: float | None = 14.0,
+        wave_height_m: float | None = 0.3,
         data_quality: str = "live",
-        data_issues: Optional[list[str]] = None,
+        data_issues: list[str] | None = None,
         wind_direction_cardinal: str = "NE",
         wind_direction_tr: str = "poyraz",
         pressure_trend: str = "stable",
@@ -183,7 +184,7 @@ def run_smoke() -> bool:
             print(f"\n[{i}] {name}")
             print(f"    Health: {health_status} | NoGo: {no_go} | Regions: {region_count}")
             print(f"    Top species: {', '.join(top_species[:5])}")
-            print(f"    ✅ PASS")
+            print("    ✅ PASS")
 
         except Exception as e:
             print(f"\n[{i}] {name}")

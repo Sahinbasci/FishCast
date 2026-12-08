@@ -6,7 +6,6 @@ reasonsTR (Turkish text), and reasons alias based on data quality and missing fi
 
 from __future__ import annotations
 
-from typing import Optional
 from unittest.mock import MagicMock
 
 from app.services.decision import _compute_health_block
@@ -14,9 +13,9 @@ from app.services.decision import _compute_health_block
 
 def _make_weather(
     dq: str = "live",
-    sea_temp_c: Optional[float] = 16.0,
-    wave_height_m: Optional[float] = 0.5,
-    data_issues: Optional[list[str]] = None,
+    sea_temp_c: float | None = 16.0,
+    wave_height_m: float | None = 0.5,
+    data_issues: list[str] | None = None,
 ) -> MagicMock:
     """Create a mock weather object for health block testing."""
     w = MagicMock()

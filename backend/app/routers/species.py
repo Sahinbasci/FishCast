@@ -1,74 +1,38 @@
-"""FishCast species (türler) endpoints.
-
-9 balık türünü (5 Tier 1 + 4 Tier 2) listeler ve filtreleme imkanı sağlar.
-Veri kaynağı: startup'ta yüklenen species.json (app.state).
-"""
+"""Balık türleri (9 tür: 6 Tier 1 skorlanır, 3 Tier 2 bilgi amaçlı)."""
 
 from __future__ import annotations
 
-from typing import Optional
+from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, HTTPException, Path, Query, status
 
+from app.core.errors import RESPONSES_404
+from app.dependencies import CatalogDep
+from app.models.enums import SpeciesId
 from app.models.species_model import SpeciesOut
 
-router = APIRouter()
+router = APIRouter(prefix="/species", tags=["Species"])
 
 
-@router.get(
-    "/species",
-    response_model=list[SpeciesOut],
-    summary="Tüm türleri listele",
-    description="9 balık türünü döner. tier parametresi ile filtrelenebilir.",
-)
+@router.get("", response_model=list[SpeciesOut], summary="Türleri listele")
 async def list_species(
-    request: Request,
-    tier: Optional[int] = Query(
-        None, ge=1, le=2, description="Tier filtresi (1=skorlanır, 2=sadece bilgi)"
-    ),
+    catalog: CatalogDep,
+    tier: Annotated[int | None, Query(ge=1, le=2, description="1 = skorlanır, 2 = yalnızca bilgi")] = None,
 ) -> list[SpeciesOut]:
-    """Tüm balık türlerini döner, opsiyonel tier filtresi ile.
-
-    Args:
-        request: FastAPI request (app.state erişimi için).
-        tier: Tier filtresi (opsiyonel, 1 veya 2).
-
-    Returns:
-        Filtrelenmiş tür listesi.
-    """
-    species_list: list[SpeciesOut] = request.app.state.species
-
-    if tier is not None:
-        return [s for s in species_list if s.tier == tier]
-
-    return species_list
+    """Tüm türler; isteğe bağlı tier filtresiyle."""
+    return [s for s in catalog.species if tier is None or s.tier == tier]
 
 
-@router.get(
-    "/species/{species_id}",
-    response_model=SpeciesOut,
-    summary="Tek tür detayı",
-    description="Belirtilen ID'ye sahip balık türünün detaylarını döner.",
-)
-async def get_species(request: Request, species_id: str) -> SpeciesOut:
-    """Tek bir balık türünün detayını döner.
-
-    Args:
-        request: FastAPI request (app.state erişimi için).
-        species_id: Tür kimliği (örn: "cinekop", "karagoz").
-
-    Returns:
-        Tür detayı.
-
-    Raises:
-        HTTPException: Tür bulunamazsa 404.
-    """
-    species_list: list[SpeciesOut] = request.app.state.species
-
-    for species in species_list:
-        if species.id == species_id:
-            return species
-
-    raise HTTPException(
-        status_code=404, detail=f"Tür bulunamadı: {species_id}"
-    )
+@router.get("/{species_id}", response_model=SpeciesOut, summary="Tür ayrıntısı", responses=RESPONSES_404)
+async def get_species(
+    catalog: CatalogDep,
+    species_id: Annotated[str, Path(description="Tür kimliği", examples=["lufer"])],
+) -> SpeciesOut:
+    """Sezon, ideal su sıcaklığı, teknikler, yemler ve ipuçları."""
+    match = next((s for s in catalog.species if s.id.value == species_id), None)
+    if match is None:
+        valid = ", ".join(e.value for e in SpeciesId)
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=f"Tür bulunamadı: {species_id} (geçerli: {valid})"
+        )
+    return match

@@ -6,39 +6,22 @@ D) Validates weather cache is bounded, LRU, and handles eviction.
 
 from __future__ import annotations
 
-from unittest.mock import patch
-
 import pytest
-from fastapi.testclient import TestClient
 
 
 @pytest.fixture
-def client_with_cors(monkeypatch):
-    """Create a test client with custom CORS origins via env var."""
-    monkeypatch.setenv("CORS_ALLOWED_ORIGINS", "https://app.fishcast.app, https://staging.fishcast.app , ,https://extra.com")
-    # Force re-import to pick up env var
-    import importlib
-    import app.main
-    with patch("app.services.firebase.initialize_firebase"):
-        importlib.reload(app.main)
-        with TestClient(app.main.app) as c:
-            yield c
-    # Restore
-    monkeypatch.delenv("CORS_ALLOWED_ORIGINS", raising=False)
-    importlib.reload(app.main)
+def client_with_cors(make_client):
+    """CORS_ALLOWED_ORIGINS virgüllü liste (boşluk ve boş parçalarla) verildiğinde."""
+    return make_client(
+        cors_allowed_origins="https://app.fishcast.app, https://staging.fishcast.app , ,https://extra.com",
+        cors_allow_origin_regex=None,
+    )
 
 
 @pytest.fixture
-def client_default_cors(monkeypatch):
-    """Create a test client with default CORS (no env var)."""
-    monkeypatch.delenv("CORS_ALLOWED_ORIGINS", raising=False)
-    import importlib
-    import app.main
-    with patch("app.services.firebase.initialize_firebase"):
-        importlib.reload(app.main)
-        with TestClient(app.main.app) as c:
-            yield c
-    importlib.reload(app.main)
+def client_default_cors(make_client):
+    """Varsayılan CORS ayarları."""
+    return make_client()
 
 
 class TestCORSParsing:
@@ -101,9 +84,8 @@ class TestWeatherCacheBound:
     @pytest.mark.asyncio
     async def test_cache_evicts_lru_when_full(self):
         """Weather LRU cache evicts least-recently-used entries when exceeding MAX_CACHE_SIZE."""
-        from app.services.weather import _weather_cache, _MAX_CACHE_SIZE, _cache_put, _cache_get
-        from app.services.weather import WeatherData
         from app.models.enums import DataQuality
+        from app.services.weather import _MAX_CACHE_SIZE, WeatherData, _cache_get, _cache_put, _weather_cache
 
         _weather_cache.clear()
 
@@ -136,9 +118,8 @@ class TestWeatherCacheBound:
     @pytest.mark.asyncio
     async def test_cache_lru_order_preserved(self):
         """Reading a cached entry moves it to end, preventing eviction."""
-        from app.services.weather import _weather_cache, _MAX_CACHE_SIZE, _cache_put, _cache_get
-        from app.services.weather import WeatherData
         from app.models.enums import DataQuality
+        from app.services.weather import _MAX_CACHE_SIZE, WeatherData, _cache_get, _cache_put, _weather_cache
 
         _weather_cache.clear()
 

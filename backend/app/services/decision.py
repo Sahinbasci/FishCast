@@ -9,9 +9,10 @@ from __future__ import annotations
 
 import logging
 import time
-from datetime import datetime, timezone
-from typing import Any, Optional
+from datetime import UTC, datetime
+from typing import Any
 
+from app.core.versions import CONTRACT_VERSION
 from app.models.spot import SpotOut
 from app.services.mode import derive_mode
 from app.services.rules import (
@@ -25,6 +26,7 @@ from app.services.scoring import (
 )
 from app.services.solunar import compute_daylight
 from app.services.weather import WeatherData
+from app.utils.clock import istanbul_now
 from app.utils.telemetry import log_decision_event
 from app.utils.wind import normalize_cardinal_8
 
@@ -107,11 +109,11 @@ def compute_spot_scores(
     solunar_data: dict[str, Any],
     rules: list[dict[str, Any]],
     now: datetime,
-    report_signals: Optional[dict[str, Any]] = None,
-    scoring_config: Optional[dict[str, Any]] = None,
-    seasonality_config: Optional[dict[str, Any]] = None,
-    daylight_data: Optional[dict[str, Any]] = None,
-    water_mass_proxy: Optional[dict[str, Any]] = None,
+    report_signals: dict[str, Any] | None = None,
+    scoring_config: dict[str, Any] | None = None,
+    seasonality_config: dict[str, Any] | None = None,
+    daylight_data: dict[str, Any] | None = None,
+    water_mass_proxy: dict[str, Any] | None = None,
     trace_level: str = "none",
 ) -> dict[str, Any]:
     """Tek bir spot için tüm tür skorlarını hesaplar.
@@ -222,7 +224,7 @@ def compute_spot_scores(
         overall_score = 0
 
     # Build trace based on trace_level
-    trace: Optional[dict[str, Any]] = None
+    trace: dict[str, Any] | None = None
     dq_val = weather.data_quality.value if hasattr(weather.data_quality, 'value') else weather.data_quality
     if trace_level == "minimal":
         trace = {
@@ -261,7 +263,7 @@ def compute_spot_scores(
 def _compute_sheltered_exceptions(
     spots: list[SpotOut],
     wind_cardinal: str,
-    scoring_config: Optional[dict[str, Any]] = None,
+    scoring_config: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     """Compute sheltered exceptions for spots during noGo.
 
@@ -410,10 +412,10 @@ def generate_decision(
     weather: WeatherData,
     solunar_data: dict[str, Any],
     rules: list[dict[str, Any]],
-    now: Optional[datetime] = None,
-    report_signals_map: Optional[dict[str, dict[str, Any]]] = None,
-    scoring_config: Optional[dict[str, Any]] = None,
-    seasonality_config: Optional[dict[str, Any]] = None,
+    now: datetime | None = None,
+    report_signals_map: dict[str, dict[str, Any]] | None = None,
+    scoring_config: dict[str, Any] | None = None,
+    seasonality_config: dict[str, Any] | None = None,
     trace_level: str = "none",
 ) -> dict[str, Any]:
     """Decision Output v1.3.2.
@@ -425,7 +427,7 @@ def generate_decision(
     t0 = time.monotonic()
 
     if now is None:
-        now = datetime.now()
+        now = istanbul_now()
 
     if report_signals_map is None:
         report_signals_map = {}
@@ -499,7 +501,7 @@ def generate_decision(
 
         targets: list[dict[str, Any]] = []
         for sp_id, sp_data in sorted_species:
-            best_window_idx: Optional[int] = None
+            best_window_idx: int | None = None
             if best_windows:
                 best_window_idx = 0
 
@@ -574,8 +576,8 @@ def generate_decision(
 
     decision = {
         "meta": {
-            "contractVersion": "1.4.2",
-            "generatedAt": datetime.now(tz=timezone.utc).isoformat(),
+            "contractVersion": CONTRACT_VERSION,
+            "generatedAt": datetime.now(tz=UTC).isoformat(),
             "timezone": "Europe/Istanbul",
         },
         "daySummary": day_summary,

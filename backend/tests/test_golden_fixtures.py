@@ -9,9 +9,9 @@
 from datetime import datetime
 
 from app.models.enums import DataQuality
-from app.services.scoring import calculate_species_score
-from app.services.rules import build_rule_context, evaluate_rules, TIER1_SPECIES, load_and_validate_rules
 from app.services.decision import _compute_sheltered_exceptions
+from app.services.rules import TIER1_SPECIES, build_rule_context, evaluate_rules, load_and_validate_rules
+from app.services.scoring import calculate_species_score
 
 
 class TestGoldenOffSeasonPalamut:

@@ -1,238 +1,138 @@
-"""FishCast API — Istanbul Kıyı Balıkçılığı Karar Destek Sistemi.
+"""FishCast API — İstanbul Kıyı Balıkçılığı Karar Destek Sistemi.
 
-Ana FastAPI uygulaması. Startup'ta JSON/YAML data dosyalarını yükler,
-rules.yaml'ı JSON Schema ile validate eder,
-CORS middleware ve tüm router'ları yapılandırır.
+Uygulama fabrikası (`create_app`) deseni kullanılır: testler kendi ayarlarıyla
+(ör. bellek içi veritabanı) bağımsız uygulama örnekleri oluşturabilir.
+
+Çalıştırma:
+    fastapi dev          # geliştirme (otomatik yeniden yükleme)
+    fastapi run          # production
 """
 
 from __future__ import annotations
 
-import json
 import logging
-import os
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from pathlib import Path
-from typing import AsyncGenerator
 
-import yaml
-
-from fastapi import FastAPI, Request
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 
-from app.models.spot import SpotOut
-from app.models.species_model import SpeciesOut
-from app.models.technique import TechniqueOut
-from app.routers import decision, health, internal, reports, scores, solunar, species, spots, techniques
-from app.services.firebase import initialize_firebase
-from app.models.enums import SpeciesId
-from app.services.report_store import close_report_store, initialize_report_store
-from app.services.rules import load_and_validate_rules
-
-logger = logging.getLogger(__name__)
-logging.basicConfig(level=logging.INFO)
-
-DATA_DIR = Path(__file__).parent / "data"
-
-
-def _load_json(filename: str) -> list[dict]:
-    """JSON dosyasını DATA_DIR'den yükler.
-
-    Args:
-        filename: Yüklenecek JSON dosyasının adı.
-
-    Returns:
-        JSON içeriği (list of dict).
-
-    Raises:
-        FileNotFoundError: Dosya bulunamazsa.
-        json.JSONDecodeError: JSON parse hatası.
-    """
-    file_path = DATA_DIR / filename
-    with open(file_path, encoding="utf-8") as f:
-        return json.load(f)
-
-
-@asynccontextmanager
-async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
-    """Uygulama yaşam döngüsü: startup'ta data yükleme ve validation.
-
-    Startup'ta:
-    1. spots.json, species.json, techniques.json yükle + Pydantic validate
-    2. rules.yaml yükle + JSON Schema validate (geçersiz → crash)
-    3. Firebase initialize (opsiyonel)
-    4. Stormglass API key'i env'den al
-    """
-    # --- Startup ---
-    logger.info("FishCast API başlatılıyor...")
-
-    # Spots: 16 mera
-    raw_spots = _load_json("spots.json")
-    app.state.spots = [SpotOut.model_validate(s) for s in raw_spots]
-    logger.info("Yüklendi: %d mera", len(app.state.spots))
-
-    # Species: 9 tür
-    raw_species = _load_json("species.json")
-    app.state.species = [SpeciesOut.model_validate(s) for s in raw_species]
-    logger.info("Yüklendi: %d tür", len(app.state.species))
-
-    # Techniques: 7 teknik
-    raw_techniques = _load_json("techniques.json")
-    app.state.techniques = [
-        TechniqueOut.model_validate(t) for t in raw_techniques
-    ]
-    logger.info("Yüklendi: %d teknik", len(app.state.techniques))
-
-    # Rules: 24 kural — JSON Schema validation (geçersiz → app crash)
-    app.state.rules = load_and_validate_rules()
-    logger.info("Yüklendi: %d kural", len(app.state.rules))
-
-    # Scoring config (v1.3 — weights, temps, thresholds, caps)
-    with open(DATA_DIR / "scoring_config.yaml", encoding="utf-8") as f:
-        app.state.scoring_config = yaml.safe_load(f)
-    logger.info("Yüklendi: scoring_config.yaml")
-
-    # Seasonality config (v1.3 — additive season adjustments, parça behavior)
-    with open(DATA_DIR / "seasonality.yaml", encoding="utf-8") as f:
-        app.state.seasonality_config = yaml.safe_load(f)
-    # Validate: every species key must be a valid SpeciesId
-    valid_species = {e.value for e in SpeciesId}
-    for sp_key in app.state.seasonality_config.get("species", {}):
-        if sp_key not in valid_species:
-            raise SystemExit(
-                f"FATAL: seasonality.yaml has unknown species '{sp_key}'. "
-                f"Valid: {valid_species}"
-            )
-    logger.info(
-        "Yüklendi: seasonality.yaml (%d tür)",
-        len(app.state.seasonality_config.get("species", {})),
-    )
-
-    # Stormglass API key
-    app.state.stormglass_api_key = os.environ.get("STORMGLASS_API_KEY")
-    if app.state.stormglass_api_key:
-        logger.info("Stormglass API key bulundu")
-    else:
-        logger.warning("STORMGLASS_API_KEY env var yok — fallback kullanılacak")
-
-    # Trace guard: ALLOW_TRACE_FULL (default false — prod'da full trace kapalı)
-    app.state.allow_trace_full = os.getenv("ALLOW_TRACE_FULL", "false").lower() == "true"
-    logger.info("ALLOW_TRACE_FULL = %s", app.state.allow_trace_full)
-
-    # Offline mode: skip all external API calls (for smoke tests & CI)
-    app.state.offline_mode = os.getenv("OFFLINE_MODE", "false").lower() == "true"
-    logger.info("OFFLINE_MODE = %s", app.state.offline_mode)
-
-    # Build SHA for deploy verification (set by CI/CD)
-    app.state.git_sha = os.getenv("GIT_SHA", "unknown")
-    logger.info("GIT_SHA = %s", app.state.git_sha)
-
-    # Firebase (opsiyonel — yoksa da API çalışır)
-    try:
-        initialize_firebase()
-    except Exception as e:
-        logger.warning("Firebase init atlandı: %s", e)
-
-    reset_local_reports = os.getenv("PYTEST_CURRENT_TEST") is not None
-    local_reports_path = initialize_report_store(reset=reset_local_reports)
-    app.state.local_reports_path = local_reports_path
-
-    logger.info("FishCast API hazır.")
-
-    yield
-
-    # --- Shutdown ---
-    close_report_store()
-    logger.info("FishCast API kapatılıyor...")
-
-
-app = FastAPI(
-    title="FishCast API",
-    description="Istanbul Kıyı Balıkçılığı Karar Destek Sistemi",
-    version="1.0.0",
-    lifespan=lifespan,
+from app.catalog import load_catalog
+from app.core.config import API_PREFIX, Settings, get_settings
+from app.core.errors import register_exception_handlers
+from app.core.middleware import RequestContextMiddleware
+from app.core.ratelimit import RateLimitStore
+from app.core.versions import APP_VERSION
+from app.db import create_db_engine, init_db
+from app.routers import (
+    auth,
+    decision,
+    health,
+    internal,
+    reports,
+    scores,
+    solunar,
+    species,
+    spots,
+    techniques,
+    users,
 )
 
-app.add_middleware(GZipMiddleware, minimum_size=512)
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+logger = logging.getLogger("fishcast")
 
-# CORS middleware — origins from env or defaults
-_default_origins = [
-    "http://localhost:3000",
-    "http://localhost:3001",
-    "http://localhost:3002",
-    "http://127.0.0.1:3000",
-    "http://127.0.0.1:3001",
-    "http://127.0.0.1:3002",
-    "https://fishcast.app",
-    "https://www.fishcast.app",
+DESCRIPTION = """
+**FishCast**, İstanbul kıyı balıkçıları için veri temelli bir av karar destek API'sidir.
+
+Her gün canlı hava (Open-Meteo), deniz (Stormglass) ve solunar verisini 31 kurallık
+bir kural motoru ile birleştirir; 16 mera × 6 tür için skor üretir ve
+**"Bugün nereye, hangi türe, hangi teknikle, saat kaçta?"** sorusunu yanıtlar.
+
+### Hızlı başlangıç
+1. `GET /api/v1/decision/today` — günün kararı
+2. `POST /api/v1/auth/register` — hesap oluşturun
+3. Sağ üstteki **Authorize** ile giriş yapın (username = e-posta)
+4. `POST /api/v1/reports` — av raporu gönderin, `GET /api/v1/reports/live` ile canlı akışı izleyin
+
+Giriş yapmadan da `X-Guest-Id` başlığıyla **misafir modunda** rapor gönderilebilir.
+"""
+
+TAGS_METADATA = [
+    {"name": "Decision", "description": "Ana ürün: günlük karar çıktısı ve arşivi."},
+    {"name": "Scores", "description": "Mera ve tür bazında ayrıntılı skorlar."},
+    {"name": "Reports", "description": "Topluluk av raporları — CRUD, gizlilik korumalı özetler ve SSE canlı akış."},
+    {"name": "Auth", "description": "Kayıt ve OAuth2 parola akışıyla JWT token alma."},
+    {"name": "Users", "description": "Profil ve favori meralar (giriş gerekir)."},
+    {"name": "Spots", "description": "16 İstanbul kıyı merası (referans veri)."},
+    {"name": "Species", "description": "Balık türleri (referans veri)."},
+    {"name": "Techniques", "description": "Avlanma teknikleri (referans veri)."},
+    {"name": "Solunar", "description": "Ay/güneş tabanlı av periyotları."},
+    {"name": "Health", "description": "Sağlık kontrolü."},
+    {"name": "Internal", "description": "Cron ve deploy doğrulama uçları."},
 ]
-_env_origins = os.environ.get("CORS_ALLOWED_ORIGINS", "")
-cors_origins = [o.strip() for o in _env_origins.split(",") if o.strip()] if _env_origins else _default_origins
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=cors_origins,
-    allow_credentials=False,
-    allow_methods=["GET", "POST", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type", "X-Guest-Id", "X-Guest-Name"],
-)
-
-_CACHE_CONTROL_SHORT = "public, max-age=60, stale-while-revalidate=180"
-_CACHE_CONTROL_LONG = "public, max-age=3600, stale-while-revalidate=86400"
-_CACHE_CONTROL_NO_STORE = "no-store"
 
 
-def _cache_control_for_path(path: str) -> str:
-    """Resolve Cache-Control header for public API paths."""
-    if path in {"/", "/api/v1/health", "/api/v1/_meta"}:
-        return _CACHE_CONTROL_NO_STORE
+def create_app(settings: Settings | None = None) -> FastAPI:
+    """Yapılandırılmış bir FastAPI uygulaması üretir."""
+    settings = settings or get_settings()
 
-    if path.startswith("/api/v1/internal/") or path.startswith("/api/v1/reports"):
-        return _CACHE_CONTROL_NO_STORE
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        logger.info("FishCast API başlatılıyor (ortam: %s)...", settings.environment)
+        app.state.catalog = load_catalog()
+        app.state.engine = create_db_engine(settings.database_url)
+        init_db(app.state.engine)
+        app.state.rate_limit_store = RateLimitStore()
+        if settings.offline_mode:
+            logger.warning("OFFLINE_MODE açık — harici veri kaynakları çağrılmayacak.")
+        logger.info("FishCast API hazır.")
+        yield
+        app.state.engine.dispose()
+        logger.info("FishCast API kapatıldı.")
 
-    if path.startswith("/api/v1/decision/") or path.startswith("/api/v1/scores/"):
-        return _CACHE_CONTROL_SHORT
+    app = FastAPI(
+        title=settings.app_name,
+        summary="İstanbul kıyı balıkçılığı karar destek API'si",
+        description=DESCRIPTION,
+        version=APP_VERSION,
+        openapi_tags=TAGS_METADATA,
+        lifespan=lifespan,
+        contact={"name": "FishCast", "url": "https://github.com/Sahinbasci/FishCast"},
+        license_info={"name": "MIT"},
+        swagger_ui_parameters={"persistAuthorization": True, "displayRequestDuration": True},
+    )
+    app.state.settings = settings
 
-    if (
-        path.startswith("/api/v1/spots")
-        or path.startswith("/api/v1/species")
-        or path.startswith("/api/v1/techniques")
-    ):
-        return _CACHE_CONTROL_LONG
+    # Middleware (son eklenen en dışta çalışır)
+    app.add_middleware(GZipMiddleware, minimum_size=512)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_allowed_origins,
+        allow_origin_regex=settings.cors_allow_origin_regex,
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type", "X-Guest-Id", "X-Guest-Name", "Last-Event-ID"],
+        expose_headers=["X-Request-ID", "Retry-After"],
+    )
+    app.add_middleware(RequestContextMiddleware, api_prefix=API_PREFIX)
 
-    return _CACHE_CONTROL_NO_STORE
+    register_exception_handlers(app)
 
+    for module in (health, spots, species, techniques, solunar, scores, decision, reports, auth, users, internal):
+        app.include_router(module.router, prefix=API_PREFIX)
 
-@app.middleware("http")
-async def add_cache_headers(request: Request, call_next):
-    """Apply conservative cache headers per endpoint type."""
-    response = await call_next(request)
+    @app.get("/", include_in_schema=False)
+    async def root() -> dict[str, str]:
+        """Kök adres: servis adı ve dokümantasyon bağlantıları."""
+        return {
+            "message": f"{settings.app_name} v{APP_VERSION}",
+            "docs": "/docs",
+            "redoc": "/redoc",
+            "health": f"{API_PREFIX}/health",
+        }
 
-    if request.method != "GET" or response.status_code >= 400:
-        response.headers.setdefault("Cache-Control", _CACHE_CONTROL_NO_STORE)
-        return response
-
-    response.headers.setdefault("Cache-Control", _cache_control_for_path(request.url.path))
-    return response
-
-# Router mount'lar — tümü /api/v1 prefix ile
-API_PREFIX = "/api/v1"
-app.include_router(health.router, prefix=API_PREFIX, tags=["Health"])
-app.include_router(spots.router, prefix=API_PREFIX, tags=["Spots"])
-app.include_router(species.router, prefix=API_PREFIX, tags=["Species"])
-app.include_router(techniques.router, prefix=API_PREFIX, tags=["Techniques"])
-app.include_router(solunar.router, prefix=API_PREFIX, tags=["Solunar"])
-app.include_router(scores.router, prefix=API_PREFIX, tags=["Scores"])
-app.include_router(decision.router, prefix=API_PREFIX, tags=["Decision"])
-app.include_router(reports.router, prefix=API_PREFIX, tags=["Reports"])
-app.include_router(internal.router, prefix=API_PREFIX, tags=["Internal"])
+    return app
 
 
-@app.get("/", summary="API root", tags=["Root"])
-async def root() -> dict[str, str]:
-    """API root endpoint.
-
-    Returns:
-        Hoşgeldin mesajı ve docs linki.
-    """
-    return {"message": "FishCast API v1.0.0", "docs": "/docs"}
+app = create_app()
