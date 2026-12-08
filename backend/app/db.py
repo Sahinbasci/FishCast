@@ -103,10 +103,13 @@ def run_migrations(engine: Engine) -> None:
     bir "advisory lock", sunucusuz ortamda aynı anda soğuk başlayan instance'ların
     aynı migration'ı iki kez çalıştırmasını engeller.
     """
+    # Alembic eklentilerini içe aktarılırken kaydeder ve her birini INFO ile loglar;
+    # açılış logları sade kalsın diye seviye içe aktarmadan ÖNCE yükseltilir.
+    logging.getLogger("alembic.runtime.plugins").setLevel(logging.WARNING)
+
     from alembic import command
     from alembic.config import Config
 
-    logging.getLogger("alembic.runtime.plugins").setLevel(logging.WARNING)  # açılış loglarını sade tut
     config = Config()
     config.set_main_option("script_location", str(MIGRATIONS_DIR))
 
