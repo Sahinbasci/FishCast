@@ -38,7 +38,7 @@ export default function FavoritesRow({ scores }: { scores?: SpotScoreSummary[] }
             <li key={favorite.spotId} className="shrink-0">
               <Link
                 href={`/spot/${favorite.spotId}`}
-                className="metric-cell flex min-w-[190px] items-center justify-between gap-4 transition-colors hover:border-white/20"
+                className="metric-cell flex min-w-[190px] items-center justify-between gap-4 transition-colors hover:border-ink/20"
               >
                 <span className="min-w-0">
                   <span className="block truncate text-base font-semibold text-[var(--text-primary)]">{favorite.spotName}</span>

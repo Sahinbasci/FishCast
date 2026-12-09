@@ -13,7 +13,7 @@ export default function AccountPage() {
   if (loading) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center">
-        <div className="h-6 w-6 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+        <div className="h-6 w-6 animate-spin rounded-full border-2 border-ink/40 border-t-white" />
       </div>
     );
   }

@@ -120,13 +120,13 @@ export default function ReportForm({ spotId, spotName }: ReportFormProps) {
             Saha gözlemini paylaş, topluluk sinyali güncellensin.
           </p>
         </div>
-        <span className="rounded-full border border-white/10 px-3 py-1 font-[var(--font-mono)] text-[11px] uppercase tracking-[0.22em] text-[var(--text-muted)]">
+        <span className="rounded-full border border-ink/10 px-3 py-1 font-[var(--font-mono)] text-[11px] uppercase tracking-[0.22em] text-[var(--text-muted)]">
           {user ? "Hesaplı mod" : isGuest ? "Misafir modu" : "Topluluk verisi"}
         </span>
       </div>
 
       {!user && (
-        <div className="rounded-[var(--radius-lg)] border border-white/10 bg-white/[0.03] p-4 space-y-3">
+        <div className="rounded-[var(--radius-lg)] border border-ink/10 bg-ink/[0.03] p-4 space-y-3">
           <p className="text-sm leading-6 text-[var(--text-secondary)]">
             Giriş yapmadan misafir olarak rapor bırakabilirsin; raporların bu cihazda tutulur.
             Hesapla giriş yaparsan raporların her cihazda seninle gelir.
@@ -143,13 +143,13 @@ export default function ReportForm({ spotId, spotName }: ReportFormProps) {
               <button
                 type="button"
                 onClick={() => activateGuestMode(guestName)}
-                className="rounded-[var(--radius-md)] border border-white/10 px-3 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:bg-white/5"
+                className="rounded-[var(--radius-md)] border border-ink/10 px-3 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:bg-ink/5"
               >
                 Misafir Olarak Kal
               </button>
               <Link
                 href="/hesap"
-                className="rounded-[var(--radius-md)] px-3 py-2.5 text-sm font-semibold text-[var(--text-primary)]"
+                className="rounded-[var(--radius-md)] px-3 py-2.5 text-sm font-semibold text-white"
                 style={{ background: "var(--gradient-ocean)" }}
               >
                 Giriş yap
@@ -185,7 +185,7 @@ export default function ReportForm({ spotId, spotName }: ReportFormProps) {
       <button
         type="submit"
         disabled={submitting}
-        className="w-full rounded-[var(--radius-md)] py-3 text-sm font-bold text-[var(--text-primary)] transition-all active:scale-[0.98] disabled:opacity-50"
+        className="w-full rounded-[var(--radius-md)] py-3 text-sm font-bold text-white transition-all active:scale-[0.98] disabled:opacity-50"
         style={{ background: "var(--gradient-ocean)" }}
       >
         {submitting ? "Gönderiliyor..." : user ? "Raporu Gönder" : "Misafir Olarak Gönder"}

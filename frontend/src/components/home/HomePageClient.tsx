@@ -64,8 +64,8 @@ export default function HomePageClient({
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
         <div className="text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04]">
-            <div className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-ink/10 bg-ink/[0.04]">
+            <div className="h-5 w-5 animate-spin rounded-full border-2 border-ink/30 border-t-white" />
           </div>
           <p className="text-sm text-[var(--text-muted)]">Karar yükleniyor...</p>
         </div>
@@ -87,7 +87,7 @@ export default function HomePageClient({
           <span className={`rounded-full border px-3 py-1 font-[var(--font-mono)] text-[11px] uppercase tracking-[0.22em] ${HERO_STATUS[statusKey]}`}>
             {statusKey === "go" ? "GO" : statusKey === "watch" ? "MARGINAL" : "NO-GO"}
           </span>
-          <span className="rounded-full border border-white/10 px-3 py-1 font-[var(--font-mono)] text-[11px] uppercase tracking-[0.22em] text-[var(--text-muted)]">
+          <span className="rounded-full border border-ink/10 px-3 py-1 font-[var(--font-mono)] text-[11px] uppercase tracking-[0.22em] text-[var(--text-muted)]">
             İstanbul kıyı karar hattı
           </span>
         </div>
@@ -124,7 +124,7 @@ export default function HomePageClient({
             <div className="mt-6 flex flex-wrap gap-3">
               <Link
                 href="#harita"
-                className="rounded-full px-5 py-3 text-sm font-semibold text-[var(--text-primary)]"
+                className="rounded-full px-5 py-3 text-sm font-semibold text-white"
                 style={{ background: "var(--gradient-ocean)" }}
               >
                 Haritayı aç
@@ -132,7 +132,7 @@ export default function HomePageClient({
               {leadRegion && (
                 <Link
                   href={`/spot/${leadRegion.recommendedSpot.spotId}`}
-                  className="rounded-full border border-white/10 px-5 py-3 text-sm font-semibold text-[var(--text-secondary)] transition-colors hover:bg-white/[0.04] hover:text-[var(--text-primary)]"
+                  className="rounded-full border border-ink/10 px-5 py-3 text-sm font-semibold text-[var(--text-secondary)] transition-colors hover:bg-ink/[0.04] hover:text-[var(--text-primary)]"
                 >
                   Detaya git
                 </Link>
@@ -236,7 +236,7 @@ export default function HomePageClient({
         {decision?.bestWindows && decision.bestWindows.length > 0 ? (
           <BestWindows windows={decision.bestWindows} />
         ) : (
-          <div className="rounded-[var(--radius-lg)] border border-dashed border-white/10 p-8 text-center text-sm text-[var(--text-muted)]">
+          <div className="rounded-[var(--radius-lg)] border border-dashed border-ink/10 p-8 text-center text-sm text-[var(--text-muted)]">
             Pencere verisi bekleniyor.
           </div>
         )}

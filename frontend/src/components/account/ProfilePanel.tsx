@@ -49,7 +49,7 @@ export default function ProfilePanel({ user, token }: ProfilePanelProps) {
     <section className="card p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-center gap-4">
-          <span className="flex h-14 w-14 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-xl font-bold text-[var(--text-primary)]">
+          <span className="flex h-14 w-14 items-center justify-center rounded-full border border-ink/10 bg-ink/[0.05] text-xl font-bold text-[var(--text-primary)]">
             {user.displayName[0]?.toUpperCase() ?? "?"}
           </span>
           <div>

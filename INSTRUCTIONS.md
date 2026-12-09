@@ -1,12 +1,30 @@
 # INSTRUCTIONS.md — FishCast Project
 
-> Contract Version: 1.7.0 | API 2.2.0 | 2026-12-08
+> Contract Version: 1.7.0 | API 2.2.1 | 2026-12-09
 >
 > CEN 3001 Advanced Computer Programming — FastAPI dönem projesi
 
 ## Proje
 **FishCast** — Istanbul kıyı balıkçıları için veri temelli av karar destek sistemi.
 MVP: 3 hafta. Kural motoru balıkçı feedback'iyle agresif iterate edilecek.
+
+## Changelog v2.2.1 (2026-12-09) — Hava sağlayıcısı kesintilerine dayanıklılık, aydınlık tema
+- **Olay:** Open-Meteo tek bir istekte 503 döndü (36 sn sonra düzeldi). Uygulama yeniden denemediği ve
+  başarısız sonucu 10 dk önbellekte tuttuğu için kullanıcı 10 dk "Hava verisi alınamadı" gördü; varsayılan
+  değerler de (aralıkta 15 °C hava) gerçek dışıydı.
+- **Yeniden deneme:** `app/utils/http.py` — bağlantı/zaman aşımı ve 429/5xx yanıtlarda kısa beklemelerle
+  toplam 3 deneme; hava, deniz ve görünüm istekleri bunu kullanır.
+- **Son iyi ölçüm:** her başarılı Open-Meteo yanıtı veritabanına (`cache_entries`, `open_meteo_latest`)
+  yazılır. Sağlayıcı yanıt vermezse son 3 saat içindeki ölçüm `dataQuality=cached` ile kullanılır;
+  `dataIssues` kaç dakika önceki olduğunu söyler. Bütün sunucu örnekleri aynı kaydı paylaşır.
+- **Kısa önbellek:** canlı olmayan hava sonucu bellekte 60 sn (canlı: 10 dk), deniz tahmini eksik görünüm
+  2 dk (tam: 30 dk) tutulur.
+- **Aydınlık tema (frontend):** üst çubuktaki güneş/ay düğmesiyle koyu ↔ aydınlık. Seçim `localStorage`'da
+  (`fishcast-theme`) saklanır; seçim yoksa sistem ayarı (`prefers-color-scheme`) geçerlidir. `<head>`'deki
+  küçük betik temayı ilk boyamadan önce uygular (yanlış temada parlama yok). Bütün renkler `globals.css`
+  değişkenlerinden okunur; saydam yüzeyler temaya göre ters dönen `ink` rengini kullanır (`bg-ink/[0.04]`).
+  Harita karoları koyu temada tersine çevrilir, aydınlıkta doğal kalır.
+- Sözleşme değişmedi (1.7.0). 369 backend testi (20 yeni), %93 kapsam; 51 frontend testi (13 yeni).
 
 ## Changelog v2.2.0 / contract 1.7.0 (2026-12-08) — Mera uyumu
 - **Sorun:** hava ve solunar bütün şehir için aynı olduğundan, kuralların tetiklenmediği sakin günlerde

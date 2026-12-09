@@ -56,7 +56,7 @@ export default function AuthPanel() {
         Giriş yapmadan da misafir olarak rapor bırakabilirsin.
       </p>
 
-      <div role="tablist" className="mt-6 grid grid-cols-2 gap-1 rounded-full border border-white/8 bg-white/[0.03] p-1">
+      <div role="tablist" className="mt-6 grid grid-cols-2 gap-1 rounded-full border border-ink/8 bg-ink/[0.03] p-1">
         {(["login", "register"] as const).map((tab) => (
           <button
             key={tab}

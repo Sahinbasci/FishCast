@@ -13,8 +13,8 @@ export default function TechniqueTag({ name, type, hint, reason }: TechniqueTagP
       className="inline-flex cursor-default items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors"
       style={{
         color: isRecommended ? "var(--text-primary)" : "var(--red-light)",
-        backgroundColor: isRecommended ? "rgba(255,255,255,0.05)" : "rgba(217,106,96,0.1)",
-        border: `1px solid ${isRecommended ? "rgba(255,255,255,0.1)" : "rgba(217,106,96,0.18)"}`,
+        backgroundColor: isRecommended ? "rgb(var(--ink) / 0.05)" : "rgba(217,106,96,0.1)",
+        border: `1px solid ${isRecommended ? "rgb(var(--ink) / 0.1)" : "rgba(217,106,96,0.18)"}`,
       }}
       title={hint || reason || ""}
     >

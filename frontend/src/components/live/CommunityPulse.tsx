@@ -24,7 +24,7 @@ function DailyBars({ daily }: { daily: CommunityStatsType["daily"] }) {
                 className="w-full rounded-t-md"
                 style={{
                   height: `${Math.max(6, (day.reports / peak) * 100)}%`,
-                  background: day.reports === 0 ? "rgba(255,255,255,0.06)" : isToday ? "var(--teal-primary)" : "rgba(34,211,238,0.42)",
+                  background: day.reports === 0 ? "rgb(var(--ink) / 0.07)" : isToday ? "var(--teal-primary)" : "rgba(34,211,238,0.42)",
                 }}
               />
             </div>
@@ -100,7 +100,7 @@ export default function CommunityPulse() {
                     .sort((a, b) => b[1] - a[1])
                     .slice(0, 4)
                     .map(([species, count]) => (
-                      <li key={species} className="rounded-full border border-white/10 px-3 py-1 text-xs font-semibold text-[var(--text-secondary)]">
+                      <li key={species} className="rounded-full border border-ink/10 px-3 py-1 text-xs font-semibold text-[var(--text-secondary)]">
                         {SPECIES_NAMES_TR[species] || species} <span className="text-[var(--text-muted)]">{count}</span>
                       </li>
                     ))}

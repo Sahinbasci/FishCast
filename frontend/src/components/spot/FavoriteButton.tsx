@@ -7,7 +7,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { addFavorite, getFavorites, removeFavorite } from "@/lib/api";
 
 const buttonClass =
-  "inline-flex items-center gap-2 rounded-full border border-white/10 px-3 py-2 text-sm font-semibold transition-colors hover:bg-white/[0.04] disabled:opacity-50";
+  "inline-flex items-center gap-2 rounded-full border border-ink/10 px-3 py-2 text-sm font-semibold transition-colors hover:bg-ink/[0.04] disabled:opacity-50";
 
 interface FavoriteButtonProps {
   spotId: string;

@@ -7,6 +7,7 @@ import NavBar from "@/components/NavBar";
 import { ConfirmProvider } from "@/components/ui/ConfirmDialog";
 import { ToastProvider } from "@/components/ui/Toast";
 import { AuthProvider } from "@/contexts/AuthContext";
+import { THEME_COLORS, THEME_INIT_SCRIPT } from "@/lib/theme";
 
 const manrope = Manrope({ subsets: ["latin", "latin-ext"], variable: "--font-sans" });
 const plexMono = IBM_Plex_Mono({
@@ -38,8 +39,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#04070f",
-  colorScheme: "dark",
+  themeColor: THEME_COLORS.dark,
+  colorScheme: "dark light",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -51,7 +52,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="tr">
+    // data-theme ilk boyamadan önce THEME_INIT_SCRIPT tarafından kesinleştirilir;
+    // sunucu çıktısıyla farkı beklenen bir durum olduğundan hidrasyon uyarısı bastırılır.
+    <html lang="tr" data-theme="dark" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className={`${manrope.variable} ${plexMono.variable} antialiased`}>
         <a href="#icerik" className="skip-link">
           İçeriğe atla
@@ -60,10 +66,10 @@ export default function RootLayout({
           <ToastProvider>
             <ConfirmProvider>
               <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
-                <div className="absolute inset-0 bg-[radial-gradient(circle_at_10%_0%,rgba(104,184,176,0.18),transparent_28%),radial-gradient(circle_at_88%_14%,rgba(210,176,122,0.12),transparent_22%),linear-gradient(180deg,rgba(6,16,25,0.22),rgba(6,16,25,0.85))]" />
-                <div className="absolute inset-0 opacity-[0.18] [background-image:linear-gradient(rgba(255,255,255,0.025)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.018)_1px,transparent_1px)] [background-size:72px_72px]" />
-                <div className="absolute left-[-10%] top-[-8rem] h-[22rem] w-[22rem] rounded-full bg-[rgba(104,184,176,0.12)] blur-[110px]" />
-                <div className="absolute right-[-8%] top-[6rem] h-[18rem] w-[18rem] rounded-full bg-[rgba(210,176,122,0.12)] blur-[96px]" />
+                <div className="app-backdrop-glow absolute inset-0" />
+                <div className="app-backdrop-grid absolute inset-0" />
+                <div className="app-backdrop-blob absolute left-[-10%] top-[-8rem] h-[22rem] w-[22rem] rounded-full bg-[rgba(104,184,176,0.12)] blur-[110px]" />
+                <div className="app-backdrop-blob absolute right-[-8%] top-[6rem] h-[18rem] w-[18rem] rounded-full bg-[rgba(210,176,122,0.12)] blur-[96px]" />
               </div>
 
               <div className="relative z-10 min-h-screen">

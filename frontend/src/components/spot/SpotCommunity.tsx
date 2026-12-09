@@ -10,7 +10,7 @@ function Chips({ counts, names, unit }: { counts: Record<string, number>; names:
       {Object.entries(counts)
         .sort((a, b) => b[1] - a[1])
         .map(([id, count]) => (
-          <li key={id} className="rounded-full border border-white/10 px-3 py-1 text-xs font-semibold text-[var(--text-secondary)]">
+          <li key={id} className="rounded-full border border-ink/10 px-3 py-1 text-xs font-semibold text-[var(--text-secondary)]">
             {names[id] || id} <span className="text-[var(--text-muted)]">{count} {unit}</span>
           </li>
         ))}

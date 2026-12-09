@@ -16,7 +16,7 @@ type SortKey = "score" | "name";
 const REGION_FILTERS = [["all", "Tümü"], ...Object.entries(REGION_NAMES_TR)] as const;
 
 function chipClass(active: boolean) {
-  return `nav-tab whitespace-nowrap ${active ? "nav-tab-active" : "nav-tab-inactive border-white/10"}`;
+  return `nav-tab whitespace-nowrap ${active ? "nav-tab-active" : "nav-tab-inactive border-ink/10"}`;
 }
 
 /** Meralar: 16 meranın bugünkü skorlarıyla aranabilir, filtrelenebilir listesi. */

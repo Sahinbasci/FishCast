@@ -64,7 +64,7 @@ export default function SpotPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link href="/spots" className="inline-flex items-center gap-2 rounded-full border border-white/10 px-3 py-2 text-sm text-[var(--text-muted)] transition-colors hover:bg-white/[0.04] hover:text-[var(--blue-light)]">
+        <Link href="/spots" className="inline-flex items-center gap-2 rounded-full border border-ink/10 px-3 py-2 text-sm text-[var(--text-muted)] transition-colors hover:bg-ink/[0.04] hover:text-[var(--blue-light)]">
           <span aria-hidden="true">&larr;</span>
           <span>Tüm meralar</span>
         </Link>

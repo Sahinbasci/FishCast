@@ -18,7 +18,7 @@ interface CatchItemProps {
 }
 
 const tagClass =
-  "rounded-full border border-white/10 px-2.5 py-1 font-[var(--font-mono)] text-[11px] uppercase tracking-[0.18em] text-[var(--text-muted)]";
+  "rounded-full border border-ink/10 px-2.5 py-1 font-[var(--font-mono)] text-[11px] uppercase tracking-[0.18em] text-[var(--text-muted)]";
 
 /** Av günlüğündeki tek rapor: görüntüleme, düzenleme ve silme. */
 export default function CatchItem({ entry, identity, onChanged, onDeleted, onAuthError }: CatchItemProps) {

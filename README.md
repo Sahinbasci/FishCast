@@ -27,7 +27,7 @@ motoruyla birleştirir; 16 mera × 6 tür için skor üretir ve şu soruyu yanı
 | Hız sınırı (sınıf tabanlı bağımlılık) | [backend/app/core/ratelimit.py](backend/app/core/ratelimit.py) |
 | Saf ASGI middleware (istek kimliği, Cache-Control, güvenlik başlıkları) | [backend/app/core/middleware.py](backend/app/core/middleware.py) |
 | Özel hata yakalayıcılar (Türkçe, tutarlı) | [backend/app/core/errors.py](backend/app/core/errors.py) |
-| Testler (her test kendi uygulaması + bellek içi DB) | [backend/tests/](backend/tests/) — 349 test, %92 kapsam; CI'da ayrıca gerçek Postgres 17 |
+| Testler (her test kendi uygulaması + bellek içi DB) | [backend/tests/](backend/tests/) — 369 test, %93 kapsam; CI'da ayrıca gerçek Postgres 17 |
 
 ## Frontend'de neler var?
 
@@ -38,9 +38,10 @@ motoruyla birleştirir; 16 mera × 6 tür için skor üretir ve şu soruyu yanı
   son 24 saatin topluluk özeti, rapor formu, favoriye ekleme.
 - **Av günlüğü:** `/catches` — kişisel istatistikler, raporları düzenleme, silme, sayfalı yükleme.
 - **Hesap:** `/hesap` — kayıt/giriş (JWT), profil, parola değişikliği, favori meralar, hesap silme. Giriş yapmadan misafir modu.
-- **Arayüz:** mobilde alt sekme çubuğu, iskelet yükleme ekranları, bildirimler (toast), erişilebilir onay
+- **Arayüz:** koyu / aydınlık tema (üst çubuktan seçilir, tercih hatırlanır; seçim yoksa sistem ayarı),
+  mobilde alt sekme çubuğu, iskelet yükleme ekranları, bildirimler (toast), erişilebilir onay
   pencereleri, 404/hata sayfaları, PWA manifest ve paylaşım görseli.
-- Next.js 16 · React 19 · SWR · Zod ile çalışma zamanında sözleşme doğrulaması · 38 Jest testi
+- Next.js 16 · React 19 · SWR · Zod ile çalışma zamanında sözleşme doğrulaması · 51 Jest testi
   (backend'in gerçek yanıt örnekleri frontend şemalarına karşı sınanır).
 
 ## Hızlı başlangıç

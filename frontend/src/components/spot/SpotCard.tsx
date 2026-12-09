@@ -45,13 +45,13 @@ export default function SpotCard({ spot, score }: SpotCardProps) {
           </span>
         ) : (
           score?.topSpecies.slice(0, 3).map((species) => (
-            <span key={species.speciesId} className="rounded-full border border-white/10 px-3 py-1 text-xs font-semibold text-[var(--text-secondary)]">
+            <span key={species.speciesId} className="rounded-full border border-ink/10 px-3 py-1 text-xs font-semibold text-[var(--text-secondary)]">
               {species.speciesNameTR} <span className="text-[var(--text-muted)]">{species.score0to100}</span>
             </span>
           ))
         )}
         {spot.pelagicCorridor && (
-          <span className="rounded-full border border-white/10 px-3 py-1 text-xs font-semibold text-[var(--teal-primary)]">Pelajik geçiş</span>
+          <span className="rounded-full border border-ink/10 px-3 py-1 text-xs font-semibold text-[var(--teal-primary)]">Pelajik geçiş</span>
         )}
       </div>
 

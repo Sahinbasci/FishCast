@@ -3,7 +3,8 @@
 import { useState, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { MAP_CENTER, MAP_ZOOM, REGION_COLORS, REGION_NAMES_TR, getScoreColor } from "@/lib/constants";
+import { withAlpha } from "@/lib/color";
+import { MAP_CENTER, MAP_ZOOM, REGION_COLORS, REGION_HEX, REGION_NAMES_TR, getScoreColor, getScoreHex } from "@/lib/constants";
 import type { SpotScoreSummary, SpotType } from "@/lib/types";
 
 const MapContainer = dynamic(
@@ -48,8 +49,8 @@ export default function SpotMap({ spots, scores }: SpotMapProps) {
     return (
       <div className="card flex h-[640px] items-center justify-center">
         <div className="text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04]">
-            <div className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-ink/10 bg-ink/[0.04]">
+            <div className="h-5 w-5 animate-spin rounded-full border-2 border-ink/30 border-t-white" />
           </div>
           <span className="text-sm text-[var(--text-dim)]">Harita yükleniyor...</span>
         </div>
@@ -72,7 +73,7 @@ export default function SpotMap({ spots, scores }: SpotMapProps) {
   return (
     <div className="card overflow-hidden">
       <div className="grid gap-0 xl:grid-cols-[340px_minmax(0,1fr)]">
-        <aside className="border-b border-white/10 bg-[rgba(7,15,22,0.94)] p-5 xl:border-b-0 xl:border-r">
+        <aside className="border-b border-ink/10 bg-[var(--bg-overlay)] p-5 xl:border-b-0 xl:border-r">
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="eyebrow">Rota listesi</p>
@@ -80,7 +81,7 @@ export default function SpotMap({ spots, scores }: SpotMapProps) {
                 Kıyı noktaları
               </h3>
             </div>
-            <span className="rounded-full border border-white/10 px-3 py-1 font-[var(--font-mono)] text-[11px] uppercase tracking-[0.22em] text-[var(--text-muted)]">
+            <span className="rounded-full border border-ink/10 px-3 py-1 font-[var(--font-mono)] text-[11px] uppercase tracking-[0.22em] text-[var(--text-muted)]">
               {spots.length} mera
             </span>
           </div>
@@ -103,7 +104,7 @@ export default function SpotMap({ spots, scores }: SpotMapProps) {
                   type="button"
                   aria-label={`${spot.name} merasını seç`}
                   onClick={() => setSelectedSpotId(spot.id)}
-                  className={`w-full rounded-[var(--radius-lg)] border p-4 text-left transition-all ${active ? "border-white/16 bg-white/[0.07]" : "border-white/8 bg-white/[0.025] hover:bg-white/[0.05]"}`}
+                  className={`w-full rounded-[var(--radius-lg)] border p-4 text-left transition-all ${active ? "border-ink/16 bg-ink/[0.07]" : "border-ink/8 bg-ink/[0.025] hover:bg-ink/[0.05]"}`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
@@ -113,10 +114,10 @@ export default function SpotMap({ spots, scores }: SpotMapProps) {
                       </p>
                     </div>
                     <span
-                      className="score-pill border border-white/10"
+                      className="score-pill border border-ink/10"
                       style={{
                         color: getScoreColor(score),
-                        background: `${getScoreColor(score)}18`,
+                        background: withAlpha(getScoreColor(score), 10),
                       }}
                     >
                       {score}
@@ -134,7 +135,7 @@ export default function SpotMap({ spots, scores }: SpotMapProps) {
 
         <div className="relative h-[460px] sm:h-[640px]">
           {selectedSpot && (
-            <div className="pointer-events-none absolute left-3 right-3 top-3 z-[500] flex items-center justify-between gap-3 rounded-[var(--radius-lg)] border border-white/10 bg-[rgba(7,15,22,0.92)] p-3 shadow-2xl sm:left-4 sm:right-4 sm:top-4 sm:items-start sm:gap-4 sm:rounded-[var(--radius-xl)] sm:p-4">
+            <div className="pointer-events-none absolute left-3 right-3 top-3 z-[500] flex items-center justify-between gap-3 rounded-[var(--radius-lg)] border border-ink/10 bg-[var(--bg-overlay)] p-3 shadow-2xl sm:left-4 sm:right-4 sm:top-4 sm:items-start sm:gap-4 sm:rounded-[var(--radius-xl)] sm:p-4">
               <div className="pointer-events-auto min-w-0">
                 <p className="eyebrow hidden sm:block">Seçili mera</p>
                 <p className="truncate text-lg font-bold tracking-[-0.04em] text-[var(--text-primary)] sm:mt-3 sm:text-[1.8rem]">
@@ -147,7 +148,7 @@ export default function SpotMap({ spots, scores }: SpotMapProps) {
 
               <div className="pointer-events-auto flex shrink-0 items-center gap-2 sm:gap-3">
                 {selectedScore && (
-                  <div className="rounded-[var(--radius-md)] border border-white/10 bg-white/[0.03] px-3 py-1.5 text-right sm:rounded-[var(--radius-lg)] sm:px-4 sm:py-3">
+                  <div className="rounded-[var(--radius-md)] border border-ink/10 bg-ink/[0.03] px-3 py-1.5 text-right sm:rounded-[var(--radius-lg)] sm:px-4 sm:py-3">
                     <p className="hidden text-xs uppercase tracking-[0.18em] text-[var(--text-dim)] sm:block">Toplam skor</p>
                     <p className="text-xl font-bold tracking-[-0.05em] sm:mt-2 sm:text-3xl" style={{ color: getScoreColor(selectedScore.overallScore) }}>
                       {selectedScore.overallScore}
@@ -156,7 +157,7 @@ export default function SpotMap({ spots, scores }: SpotMapProps) {
                 )}
                 <Link
                   href={`/spot/${selectedSpot.id}`}
-                  className="rounded-full px-3 py-2 text-sm font-semibold text-[var(--text-primary)] sm:px-4 sm:py-3"
+                  className="rounded-full px-3 py-2 text-sm font-semibold text-white sm:px-4 sm:py-3"
                   style={{ background: "var(--gradient-ocean)" }}
                 >
                   Detayı aç
@@ -165,7 +166,7 @@ export default function SpotMap({ spots, scores }: SpotMapProps) {
             </div>
           )}
 
-          <div className="pointer-events-none absolute bottom-4 left-4 z-[500] hidden rounded-[var(--radius-md)] border border-white/10 bg-[rgba(7,15,22,0.88)] p-3 text-xs text-[var(--text-secondary)] sm:block">
+          <div className="pointer-events-none absolute bottom-4 left-4 z-[500] hidden rounded-[var(--radius-md)] border border-ink/10 bg-[var(--bg-overlay)] p-3 text-xs text-[var(--text-secondary)] sm:block">
             <div className="mb-2 font-[var(--font-mono)] uppercase tracking-[0.22em] text-[var(--text-muted)]">
               Harita anahtarı
             </div>
@@ -200,7 +201,8 @@ export default function SpotMap({ spots, scores }: SpotMapProps) {
               const scoreData = scoreMap.get(spot.id);
               const score = scoreData?.overallScore || 0;
               const active = selectedSpot?.id === spot.id;
-              const pinColor = scoreData ? getScoreColor(score) : (REGION_COLORS[spot.regionId] || "#7ca4c6");
+              // Leaflet işaretleri SVG özniteliği kullanır (CSS değişkeni okumaz): sabit hex
+              const pinColor = scoreData ? getScoreHex(score) : (REGION_HEX[spot.regionId] || "#7ca4c6");
               const topSpecies = scoreData?.topSpecies[0];
 
               return (
@@ -233,10 +235,10 @@ export default function SpotMap({ spots, scores }: SpotMapProps) {
                       </div>
                       <div className="mt-3 flex items-center gap-2">
                         <span
-                          className="score-pill border border-white/10"
+                          className="score-pill border border-ink/10"
                           style={{
-                            background: `${pinColor}18`,
-                            color: pinColor,
+                            background: withAlpha(getScoreColor(score), 10),
+                            color: getScoreColor(score),
                           }}
                         >
                           {score}
@@ -250,7 +252,7 @@ export default function SpotMap({ spots, scores }: SpotMapProps) {
                       </p>
                       <Link
                         href={`/spot/${spot.id}`}
-                        className="mt-3 inline-flex text-xs font-semibold text-[var(--blue-light)] transition-colors hover:text-white"
+                        className="mt-3 inline-flex text-xs font-semibold text-[var(--blue-light)] transition-colors hover:text-[var(--text-primary)]"
                       >
                         Mera detayına git →
                       </Link>

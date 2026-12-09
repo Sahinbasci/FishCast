@@ -8,6 +8,11 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      colors: {
+        // Temaya göre ters dönen saydam yüzey rengi: koyu temada beyaz, aydınlıkta lacivert.
+        // Kullanım: border-ink/10, bg-ink/[0.04] (bkz. globals.css → --ink)
+        ink: "rgb(var(--ink) / <alpha-value>)",
+      },
       borderRadius: {
         sm: "8px",
         md: "12px",

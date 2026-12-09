@@ -59,7 +59,7 @@ export default function FavoritesPanel({ token }: { token: string }) {
                 type="button"
                 aria-label={`${favorite.spotName} favorilerden çıkar`}
                 onClick={() => void remove(favorite.spotId)}
-                className="rounded-full px-2 py-1 text-lg text-[var(--amber-primary)] transition-colors hover:bg-white/[0.05]"
+                className="rounded-full px-2 py-1 text-lg text-[var(--amber-primary)] transition-colors hover:bg-ink/[0.05]"
               >
                 ★
               </button>

@@ -66,7 +66,7 @@ export default function LiveFeed() {
       </div>
 
       {events.length === 0 ? (
-        <p className="rounded-[var(--radius-lg)] border border-dashed border-white/10 p-6 text-center text-sm leading-6 text-[var(--text-muted)]">
+        <p className="rounded-[var(--radius-lg)] border border-dashed border-ink/10 p-6 text-center text-sm leading-6 text-[var(--text-muted)]">
           Son saatlerde rapor yok. Sahadaysan ilk sinyali sen ver —{" "}
           <Link href="/spots" className="text-[var(--blue-light)] hover:text-[var(--blue-bright)]">
             bir mera seç ve rapor bırak

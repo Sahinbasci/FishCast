@@ -9,12 +9,20 @@
  */
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000/api/v1";
 
-/** Region pin renkleri */
+/** Bölge renkleri (tema değişkenleri — globals.css) */
 export const REGION_COLORS: Record<string, string> = {
-  avrupa: "#60a5fa",
-  anadolu: "#22c55e",
-  city_belt: "#f59e0b",
+  avrupa: "var(--region-avrupa)",
+  anadolu: "var(--region-anadolu)",
+  city_belt: "var(--region-city)",
 };
+
+/** Etiket renkleri (mera profili rozetleri) */
+export const TAG_COLORS = {
+  blue: "var(--tag-blue)",
+  teal: "var(--tag-teal)",
+  sand: "var(--tag-sand)",
+  green: "var(--tag-green)",
+} as const;
 
 /** Region Türkçe adları */
 export const REGION_NAMES_TR: Record<string, string> = {
@@ -47,13 +55,32 @@ export const TECHNIQUE_NAMES_TR: Record<string, string> = {
   shore_jig: "Shore Jig",
 };
 
-/** Skor renkleri — vibrant */
+/** Skor rengi (tema değişkeni; aydınlık temada daha koyu tonlar — globals.css) */
 export function getScoreColor(score: number): string {
-  if (score >= 80) return "#60a5fa";
+  if (score >= 80) return "var(--score-high)";
+  if (score >= 60) return "var(--score-good)";
+  if (score >= 40) return "var(--score-mid)";
+  return "var(--score-low)";
+}
+
+/**
+ * Skor rengi, sabit hex olarak: Leaflet harita işaretleri gibi CSS değişkeni
+ * okuyamayan SVG öznitelikleri için. Harita karoları iki temada da açık/koyu
+ * kontrastlı olduğundan tek palet yeterli.
+ */
+export function getScoreHex(score: number): string {
+  if (score >= 80) return "#3b82f6";
   if (score >= 60) return "#22c55e";
   if (score >= 40) return "#f59e0b";
   return "#ef4444";
 }
+
+/** Bölge rengi, sabit hex (harita işaretleri için; bkz. getScoreHex) */
+export const REGION_HEX: Record<string, string> = {
+  avrupa: "#3b82f6",
+  anadolu: "#22c55e",
+  city_belt: "#f59e0b",
+};
 
 /** Skor gradient background */
 export function getScoreBg(score: number): string {
@@ -65,18 +92,18 @@ export function getScoreBg(score: number): string {
 
 /** Mode badge bilgisi */
 export const MODE_CONFIG: Record<string, { label: string; color: string; bg: string }> = {
-  chasing: { label: "Aktif", color: "#4ade80", bg: "rgba(34, 197, 94, 0.16)" },
-  selective: { label: "Seçici", color: "#fbbf24", bg: "rgba(245, 158, 11, 0.16)" },
-  holding: { label: "Pasif", color: "#f87171", bg: "rgba(239, 68, 68, 0.14)" },
+  chasing: { label: "Aktif", color: "var(--mode-chasing)", bg: "rgba(34, 197, 94, 0.16)" },
+  selective: { label: "Seçici", color: "var(--mode-selective)", bg: "rgba(245, 158, 11, 0.16)" },
+  holding: { label: "Pasif", color: "var(--mode-holding)", bg: "rgba(239, 68, 68, 0.14)" },
 };
 
 /** SeasonStatus UI config — v1.3.2 */
 export const SEASON_STATUS_CONFIG: Record<string, { label: string; color: string; bg: string; showBreakdown: boolean }> = {
-  peak:     { label: "Sezon Zirvesi",               color: "#22c55e", bg: "rgba(34,197,94,0.12)",  showBreakdown: true },
-  shoulder: { label: "Geçiş Dönemi",                color: "#06b6d4", bg: "rgba(6,182,212,0.12)",  showBreakdown: true },
-  active:   { label: "Sezonda",                     color: "#f59e0b", bg: "rgba(245,158,11,0.12)", showBreakdown: true },
-  off:      { label: "Sezon Dışı (Parça İhtimali)", color: "#8b5cf6", bg: "rgba(139,92,246,0.12)", showBreakdown: false },
-  closed:   { label: "Kapalı (Legacy)",             color: "var(--text-dim)", bg: "var(--glass-bg-strong)", showBreakdown: false },
+  peak:     { label: "Sezon Zirvesi",               color: "var(--season-peak)",     bg: "rgba(34,197,94,0.12)",  showBreakdown: true },
+  shoulder: { label: "Geçiş Dönemi",                color: "var(--season-shoulder)", bg: "rgba(6,182,212,0.12)",  showBreakdown: true },
+  active:   { label: "Sezonda",                     color: "var(--season-active)",   bg: "rgba(245,158,11,0.12)", showBreakdown: true },
+  off:      { label: "Sezon Dışı (Parça İhtimali)", color: "var(--season-off)",      bg: "rgba(139,92,246,0.12)", showBreakdown: false },
+  closed:   { label: "Kapalı (Legacy)",             color: "var(--text-dim)",        bg: "rgb(var(--ink) / 0.05)", showBreakdown: false },
 };
 
 /** Harita varsayılan merkez (Istanbul Boğazı) */

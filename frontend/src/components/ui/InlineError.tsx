@@ -22,7 +22,7 @@ export default function InlineError({
           border: "1px solid rgba(248,113,113,0.22)",
         }}
       >
-        <h3 className="text-base font-semibold text-white">{title}</h3>
+        <h3 className="text-base font-semibold text-[var(--text-primary)]">{title}</h3>
         <p className="mt-1 text-sm text-[var(--text-secondary)]">{message}</p>
         {actionLabel && onAction && (
           <button

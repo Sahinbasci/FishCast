@@ -55,7 +55,7 @@ export default function CatchStats({ identity, identityKey }: CatchStatsProps) {
                 <span className="font-semibold text-[var(--text-primary)]">{SPECIES_NAMES_TR[id] || id}</span>
                 <span className="text-[var(--text-muted)]">{count} adet</span>
               </div>
-              <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-white/[0.06]" aria-hidden="true">
+              <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-ink/[0.06]" aria-hidden="true">
                 <div className="h-full rounded-full" style={{ width: `${(count / peak) * 100}%`, background: "var(--gradient-ocean)" }} />
               </div>
             </li>

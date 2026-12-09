@@ -5,7 +5,7 @@ import Badge from "@/components/ui/Badge";
 import InlineError from "@/components/ui/InlineError";
 import ScoreGauge from "@/components/ui/ScoreGauge";
 import { getErrorMessage, getSpotScore } from "@/lib/api";
-import { REGION_NAMES_TR } from "@/lib/constants";
+import { REGION_NAMES_TR, TAG_COLORS } from "@/lib/constants";
 import type { SpotDetailScore, SpotType } from "@/lib/types";
 import SpeciesScoreRow from "./SpeciesScore";
 
@@ -98,20 +98,20 @@ export default function SpotDetail({ spot }: SpotDetailProps) {
             )}
 
             <div className="mt-5 flex flex-wrap gap-2">
-              <Badge label={REGION_NAMES_TR[spot.regionId] || spot.regionId} color="#7ca4c6" />
+              <Badge label={REGION_NAMES_TR[spot.regionId] || spot.regionId} color={TAG_COLORS.blue} />
               {/* Bölge adı yakayı zaten söylüyorsa (Avrupa/Anadolu Yakası) aynı rozeti iki kez gösterme */}
               {spot.regionId === "city_belt" && (
-                <Badge label={spot.shore === "european" ? "Avrupa Yakası" : "Anadolu Yakası"} color="#68b8b0" />
+                <Badge label={spot.shore === "european" ? "Avrupa Yakası" : "Anadolu Yakası"} color={TAG_COLORS.teal} />
               )}
-              <Badge label={`Kalabalık: ${CROWD_TR[spot.urbanCrowdRisk] || spot.urbanCrowdRisk}`} color="#d2b07a" />
-              <Badge label={`Derinlik: ${DEPTH_TR[spot.depth] || spot.depth}`} color="#6fb37f" />
+              <Badge label={`Kalabalık: ${CROWD_TR[spot.urbanCrowdRisk] || spot.urbanCrowdRisk}`} color={TAG_COLORS.sand} />
+              <Badge label={`Derinlik: ${DEPTH_TR[spot.depth] || spot.depth}`} color={TAG_COLORS.green} />
             </div>
 
             <div className="mt-5 flex flex-wrap gap-2">
               {spot.features.map((feature) => (
                 <span
                   key={feature}
-                  className="rounded-full border border-white/10 px-3 py-1 text-xs font-semibold text-[var(--text-secondary)]"
+                  className="rounded-full border border-ink/10 px-3 py-1 text-xs font-semibold text-[var(--text-secondary)]"
                 >
                   {FEATURE_TR[feature] || feature}
                 </span>
@@ -140,7 +140,7 @@ export default function SpotDetail({ spot }: SpotDetailProps) {
             </div>
           </div>
 
-          <div className="flex flex-col items-center justify-center rounded-[var(--radius-xl)] border border-white/10 bg-[rgba(9,18,28,0.82)] p-5">
+          <div className="flex flex-col items-center justify-center rounded-[var(--radius-xl)] border border-ink/10 bg-[var(--bg-raised)] p-5">
             {score ? (
               <>
                 <ScoreGauge score={score.overallScore} size="xl" noGo={score.noGo.isNoGo} />
@@ -192,8 +192,8 @@ export default function SpotDetail({ spot }: SpotDetailProps) {
 
       {loading ? (
         <div className="card p-8 text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04]">
-            <div className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-ink/10 bg-ink/[0.04]">
+            <div className="h-5 w-5 animate-spin rounded-full border-2 border-ink/30 border-t-white" />
           </div>
           <p className="text-sm text-[var(--text-muted)]">Tür skorları hesaplanıyor...</p>
         </div>

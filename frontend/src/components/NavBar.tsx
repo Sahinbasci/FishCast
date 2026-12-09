@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import ThemeToggle from "@/components/ThemeToggle";
 import UserMenu from "@/components/UserMenu";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -36,7 +37,7 @@ export default function NavBar() {
         <div className="flex min-h-[78px] items-center gap-4">
           <Link href="/" className="flex min-w-0 items-center gap-3">
             <div
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-white/10"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-ink/10"
               style={{ background: "linear-gradient(135deg, rgba(86,122,142,0.85), rgba(67,108,99,0.92))" }}
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -55,19 +56,21 @@ export default function NavBar() {
             </div>
           </Link>
 
+          <ThemeToggle className="ml-auto lg:hidden" />
+
           <Link
             href="/hesap"
             aria-label={user ? "Hesabım" : "Giriş yap"}
-            className="ml-auto flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] py-1.5 pl-1.5 pr-3 text-sm font-semibold text-[var(--text-primary)] lg:hidden"
+            className="flex items-center gap-2 rounded-full border border-ink/10 bg-ink/[0.04] py-1.5 pl-1.5 pr-3 text-sm font-semibold text-[var(--text-primary)] lg:hidden"
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-xs font-bold">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full border border-ink/10 bg-ink/[0.05] text-xs font-bold">
               {initial}
             </span>
             {user ? "Hesabım" : "Giriş"}
           </Link>
 
           <div className="ml-auto hidden items-center gap-2 lg:flex">
-            <nav aria-label="Ana gezinme" className="flex items-center gap-1 rounded-full border border-white/8 bg-white/[0.03] p-1">
+            <nav aria-label="Ana gezinme" className="flex items-center gap-1 rounded-full border border-ink/8 bg-ink/[0.03] p-1">
               {NAV_ITEMS.map((item) => (
                 <Link
                   key={item.href}
@@ -82,12 +85,13 @@ export default function NavBar() {
 
             <Link
               href="/#canli"
-              className="flex items-center gap-2 rounded-full border border-white/10 px-3 py-2 font-[var(--font-mono)] text-[11px] uppercase tracking-[0.22em] text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
+              className="flex items-center gap-2 rounded-full border border-ink/10 px-3 py-2 font-[var(--font-mono)] text-[11px] uppercase tracking-[0.22em] text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
             >
               <span className="h-2 w-2 animate-pulse rounded-full bg-[var(--green-light)]" aria-hidden="true" />
               {isGuest ? "Misafir · Canlı" : "Canlı Akış"}
             </Link>
 
+            <ThemeToggle />
             <UserMenu />
           </div>
         </div>

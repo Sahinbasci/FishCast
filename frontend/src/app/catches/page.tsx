@@ -43,7 +43,7 @@ export default function CatchesPage() {
   if (authLoading) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
-        <div className="h-6 w-6 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+        <div className="h-6 w-6 animate-spin rounded-full border-2 border-ink/40 border-t-white" />
       </div>
     );
   }
@@ -65,7 +65,7 @@ export default function CatchesPage() {
             <span className={pillClass}>{isGuest ? "Misafir modu" : "Hesaplı mod"}</span>
             <span className={pillClass}>{total} rapor</span>
             {!user && (
-              <Link href="/hesap" className="rounded-full px-3 py-2 text-xs font-semibold text-[var(--text-primary)]" style={{ background: "var(--gradient-ocean)" }}>
+              <Link href="/hesap" className="rounded-full px-3 py-2 text-xs font-semibold text-white" style={{ background: "var(--gradient-ocean)" }}>
                 Giriş yap
               </Link>
             )}

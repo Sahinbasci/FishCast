@@ -10,10 +10,10 @@ interface TargetCardProps {
 export default function TargetCard({ target }: TargetCardProps) {
   return (
     <div
-      className="flex items-center gap-3.5 rounded-[var(--radius-lg)] p-3 transition-all hover:bg-white/[0.05]"
+      className="flex items-center gap-3.5 rounded-[var(--radius-lg)] p-3 transition-all hover:bg-ink/[0.05]"
       style={{
-        background: "rgba(255, 255, 255, 0.025)",
-        border: "1px solid rgba(255, 255, 255, 0.08)",
+        background: "rgb(var(--ink) / 0.025)",
+        border: "1px solid rgb(var(--ink) / 0.08)",
       }}
     >
       <ScoreGauge score={target.score0to100} size="md" />

@@ -60,7 +60,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
         onClick={(event) => {
           if (event.target === dialogRef.current) settle(false);
         }}
-        className="confirm-dialog w-[min(92vw,460px)] rounded-[var(--radius-xl)] border border-white/10 bg-[var(--bg-panel-strong)] p-0 text-[var(--text-primary)] shadow-2xl"
+        className="confirm-dialog w-[min(92vw,460px)] rounded-[var(--radius-xl)] border border-ink/10 bg-[var(--bg-panel-strong)] p-0 text-[var(--text-primary)] shadow-2xl"
       >
         {options && (
           <div className="p-6">

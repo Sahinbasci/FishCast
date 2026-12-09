@@ -28,8 +28,8 @@ export default function BosphorusBrief({ decision }: BosphorusBriefProps) {
 
   return (
     <section
-      className="rounded-[var(--radius-xl)] border border-white/10 p-5"
-      style={{ background: `linear-gradient(135deg, ${styles.accent}, rgba(255,255,255,0.02))` }}
+      className="rounded-[var(--radius-xl)] border border-ink/10 p-5"
+      style={{ background: `linear-gradient(135deg, ${styles.accent}, rgb(var(--ink) / 0.02))` }}
     >
       <div className="flex flex-wrap items-center gap-2">
         <span className={`rounded-full border px-3 py-1 font-[var(--font-mono)] text-[11px] uppercase tracking-[0.22em] ${styles.badge}`}>
@@ -53,21 +53,21 @@ export default function BosphorusBrief({ decision }: BosphorusBriefProps) {
 
           <div className="mt-4 flex flex-wrap gap-2">
             {briefing.notes.slice(0, 2).map((note) => (
-              <span key={note} className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-sm text-[var(--text-secondary)]">
+              <span key={note} className="rounded-full border border-ink/10 bg-ink/[0.04] px-3 py-1.5 text-sm text-[var(--text-secondary)]">
                 {note}
               </span>
             ))}
           </div>
         </div>
 
-        <div className="rounded-[var(--radius-lg)] border border-white/10 bg-[rgba(9,18,28,0.9)] p-4">
+        <div className="rounded-[var(--radius-lg)] border border-ink/10 bg-[var(--bg-raised)] p-4">
           <p className="eyebrow">İlk takım</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {briefing.topTechniques.length > 0 ? (
               briefing.topTechniques.slice(0, 2).map((technique) => (
                 <span
                   key={technique}
-                  className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-sm font-semibold text-[var(--text-primary)]"
+                  className="rounded-full border border-ink/10 bg-ink/[0.04] px-3 py-1.5 text-sm font-semibold text-[var(--text-primary)]"
                 >
                   {technique}
                 </span>

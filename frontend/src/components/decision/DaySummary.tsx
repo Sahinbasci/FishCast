@@ -96,7 +96,7 @@ export default function DaySummary({ summary }: DaySummaryProps) {
                 </p>
                 <p className="mt-2 text-sm text-[var(--text-secondary)]">{metric.note}</p>
               </div>
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.03]">
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-ink/10 bg-ink/[0.03]">
                 {metric.icon}
               </div>
             </div>

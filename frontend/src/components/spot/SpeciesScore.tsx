@@ -4,6 +4,7 @@ import ModeBadge from "@/components/ui/ModeBadge";
 import ConfidenceDot from "@/components/ui/ConfidenceDot";
 import TechniqueTag from "@/components/decision/TechniqueTag";
 import { SEASON_STATUS_CONFIG } from "@/lib/constants";
+import { withAlpha } from "@/lib/color";
 import { describeSpotFit } from "@/lib/spotFit";
 
 interface SpeciesScoreProps {
@@ -42,7 +43,7 @@ export default function SpeciesScoreRow({ species }: SpeciesScoreProps) {
             style={{
               color: seasonCfg.color,
               backgroundColor: seasonCfg.bg,
-              border: `1px solid ${seasonCfg.color}25`,
+              border: `1px solid ${withAlpha(seasonCfg.color, 15)}`,
             }}
           >
             {seasonCfg.label}
@@ -62,12 +63,12 @@ export default function SpeciesScoreRow({ species }: SpeciesScoreProps) {
       )}
 
       {fit && seasonCfg?.showBreakdown !== false && (
-        <div className="mt-5 border-t border-white/8 pt-4">
+        <div className="mt-5 border-t border-ink/8 pt-4">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <span className="eyebrow">Mera uyumu</span>
             <span
               className="rounded-full px-2.5 py-0.5 text-xs font-bold"
-              style={{ color: fitColor, border: `1px solid ${fitColor}`, backgroundColor: "rgba(255,255,255,0.03)" }}
+              style={{ color: fitColor, border: `1px solid ${fitColor}`, backgroundColor: "rgb(var(--ink) / 0.03)" }}
               aria-label={`Mera uyumu ${fit.label} puan`}
             >
               {fit.label}
@@ -79,7 +80,7 @@ export default function SpeciesScoreRow({ species }: SpeciesScoreProps) {
               {species.spotFitReasonsTR.map((reason) => (
                 <li
                   key={reason}
-                  className="rounded-full border border-white/10 px-3 py-1 text-xs font-semibold text-[var(--text-secondary)]"
+                  className="rounded-full border border-ink/10 px-3 py-1 text-xs font-semibold text-[var(--text-secondary)]"
                 >
                   {reason}
                 </li>
@@ -90,7 +91,7 @@ export default function SpeciesScoreRow({ species }: SpeciesScoreProps) {
       )}
 
       {species.breakdown && seasonCfg?.showBreakdown !== false && (
-        <div className="mt-4 grid grid-cols-5 gap-2 border-t border-white/8 pt-4 text-xs">
+        <div className="mt-4 grid grid-cols-5 gap-2 border-t border-ink/8 pt-4 text-xs">
           {[
             { label: "Basınç", value: species.breakdown.pressure },
             { label: "Rüzgâr", value: species.breakdown.wind },
@@ -98,7 +99,7 @@ export default function SpeciesScoreRow({ species }: SpeciesScoreProps) {
             { label: "Solunar", value: species.breakdown.solunar },
             { label: "Zaman", value: species.breakdown.time },
           ].map((item) => (
-            <div key={item.label} className="rounded-[var(--radius-md)] bg-white/[0.02] px-2 py-2 text-center">
+            <div key={item.label} className="rounded-[var(--radius-md)] bg-ink/[0.02] px-2 py-2 text-center">
               <span className="block text-[10px] uppercase tracking-[0.16em] text-[var(--text-dim)]">{item.label}</span>
               <span className="mt-1 block font-semibold text-[var(--text-secondary)]">{(item.value * 100).toFixed(0)}%</span>
             </div>

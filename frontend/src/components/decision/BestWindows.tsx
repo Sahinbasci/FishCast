@@ -1,6 +1,7 @@
 "use client";
 
 import type { BestWindowType } from "@/lib/types";
+import { withAlpha } from "@/lib/color";
 import { getScoreBg, getScoreColor } from "@/lib/constants";
 
 interface BestWindowsProps {
@@ -41,14 +42,14 @@ export default function BestWindows({ windows }: BestWindowsProps) {
               </div>
 
               <span
-                className="score-pill border border-white/10 text-[var(--text-primary)]"
-                style={{ background: bg, boxShadow: `0 12px 30px ${color}18` }}
+                className="score-pill border border-ink/10 text-white"
+                style={{ background: bg, boxShadow: `0 12px 30px ${withAlpha(color, 9)}` }}
               >
                 {windowItem.score0to100}
               </span>
             </div>
 
-            <div className="mt-4 h-px bg-white/8" />
+            <div className="mt-4 h-px bg-ink/8" />
 
             <div className="mt-4 space-y-2">
               {windowItem.reasonsTR.slice(0, 2).map((reason) => (
@@ -59,13 +60,13 @@ export default function BestWindows({ windows }: BestWindowsProps) {
               ))}
             </div>
 
-            <div className="mt-5 h-2 rounded-full bg-white/[0.05]">
+            <div className="mt-5 h-2 rounded-full bg-ink/[0.05]">
               <div
                 className="h-full rounded-full transition-all duration-700"
                 style={{
                   width: `${windowItem.score0to100}%`,
                   background: bg,
-                  boxShadow: `0 0 10px ${color}26`,
+                  boxShadow: `0 0 10px ${withAlpha(color, 15)}`,
                 }}
               />
             </div>

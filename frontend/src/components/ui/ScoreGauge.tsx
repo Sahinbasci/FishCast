@@ -1,3 +1,4 @@
+import { withAlpha } from "@/lib/color";
 import { getScoreColor } from "@/lib/constants";
 
 interface ScoreGaugeProps {
@@ -21,8 +22,8 @@ export default function ScoreGauge({ score, size = "md", noGo = false }: ScoreGa
       <div
         className={`${cfg.wh} rounded-full flex items-center justify-center`}
         style={{
-          background: "rgba(255,255,255,0.04)",
-          border: "1px solid rgba(255,255,255,0.08)",
+          background: "rgb(var(--ink) / 0.04)",
+          border: "1px solid rgb(var(--ink) / 0.08)",
         }}
       >
         <span className="text-[var(--text-dim)]">&#x26D4;</span>
@@ -43,8 +44,8 @@ export default function ScoreGauge({ score, size = "md", noGo = false }: ScoreGa
           cy={cfg.ring / 2}
           r={cfg.r}
           fill="none"
-          stroke="rgba(255,255,255,0.09)"
           strokeWidth={cfg.stroke}
+          style={{ stroke: "rgb(var(--ink) / 0.09)" }}
         />
         {/* Progress */}
         <circle
@@ -52,13 +53,13 @@ export default function ScoreGauge({ score, size = "md", noGo = false }: ScoreGa
           cy={cfg.ring / 2}
           r={cfg.r}
           fill="none"
-          stroke={color}
           strokeWidth={cfg.stroke}
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={circumference - progress}
           style={{
-            filter: `drop-shadow(0 0 6px ${color}45)`,
+            stroke: color,
+            filter: `drop-shadow(0 0 6px ${withAlpha(color, 27)})`,
             transition: "stroke-dashoffset 1s cubic-bezier(0.16, 1, 0.3, 1)",
           }}
         />

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { WindIcon } from "@/components/ui/icons";
 import { SkeletonCards } from "@/components/ui/Skeleton";
 import { useOutlook } from "@/hooks/useInsights";
+import { withAlpha } from "@/lib/color";
 import { getScoreColor } from "@/lib/constants";
 import type { OutlookDayType, OutlookSlotType } from "@/lib/types";
 
@@ -28,7 +29,7 @@ function range(min: number | null, max: number | null, unit: string): string {
 
 function SlotRow({ slot, best }: { slot: OutlookSlotType; best: boolean }) {
   return (
-    <li className={`flex items-center justify-between gap-3 rounded-[var(--radius-md)] border px-3 py-2.5 ${best ? "border-[rgba(34,211,238,0.3)] bg-[rgba(34,211,238,0.06)]" : "border-white/8"}`}>
+    <li className={`flex items-center justify-between gap-3 rounded-[var(--radius-md)] border px-3 py-2.5 ${best ? "border-[rgba(34,211,238,0.3)] bg-[rgba(34,211,238,0.06)]" : "border-ink/8"}`}>
       <div className="min-w-0">
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--text-muted)]">
           {slot.labelTR} · {slot.timeLocal}
@@ -50,8 +51,8 @@ function SlotRow({ slot, best }: { slot: OutlookSlotType; best: boolean }) {
       </div>
       {slot.lead ? (
         <span
-          className="score-pill shrink-0 border border-white/10"
-          style={{ color: getScoreColor(slot.lead.score0to100), background: `${getScoreColor(slot.lead.score0to100)}18` }}
+          className="score-pill shrink-0 border border-ink/10"
+          style={{ color: getScoreColor(slot.lead.score0to100), background: withAlpha(getScoreColor(slot.lead.score0to100), 10) }}
           aria-label={`Skor ${slot.lead.score0to100}`}
         >
           {slot.lead.score0to100}
@@ -95,7 +96,7 @@ function DayCard({ day, index }: { day: OutlookDayType; index: number }) {
 
       <div className="mt-4 flex items-center gap-3 pt-1" title="Gün uzaklaştıkça tahmin belirsizleşir">
         <span className="text-xs text-[var(--text-muted)]">Tahmin güveni</span>
-        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/[0.07]" role="img" aria-label={`Tahmin güveni yüzde ${Math.round(day.confidence0to1 * 100)}`}>
+        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-ink/[0.07]" role="img" aria-label={`Tahmin güveni yüzde ${Math.round(day.confidence0to1 * 100)}`}>
           <div className="h-full rounded-full bg-[var(--teal-primary)]" style={{ width: `${day.confidence0to1 * 100}%`, opacity: 0.4 + day.confidence0to1 * 0.6 }} />
         </div>
         <span className="font-[var(--font-mono)] text-xs text-[var(--text-secondary)]">%{Math.round(day.confidence0to1 * 100)}</span>
@@ -135,7 +136,7 @@ export default function Outlook() {
       ) : error ? (
         <div className="card flex flex-wrap items-center justify-between gap-3 p-5 text-sm text-[var(--text-secondary)]">
           <span>Tahmin verisi şu anda alınamıyor; bugünün kararı etkilenmez.</span>
-          <button type="button" onClick={() => void retry()} className="rounded-full border border-white/10 px-4 py-2 font-semibold text-[var(--text-primary)] hover:bg-white/[0.04]">
+          <button type="button" onClick={() => void retry()} className="rounded-full border border-ink/10 px-4 py-2 font-semibold text-[var(--text-primary)] hover:bg-ink/[0.04]">
             Tekrar dene
           </button>
         </div>

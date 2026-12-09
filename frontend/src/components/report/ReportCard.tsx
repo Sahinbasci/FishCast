@@ -28,16 +28,16 @@ export default function ReportCard({ report }: ReportCardProps) {
       }}
     >
       <div className="flex items-center justify-between">
-        <span className="font-semibold text-white text-sm">
+        <span className="font-semibold text-[var(--text-primary)] text-sm">
           {speciesName} x{report.quantity}
         </span>
-        <span className="text-xs text-slate-500">{timeStr}</span>
+        <span className="text-xs text-[var(--text-muted)]">{timeStr}</span>
       </div>
-      <div className="text-xs text-slate-400 mt-1">
+      <div className="text-xs text-[var(--text-secondary)] mt-1">
         {techniqueName} &middot; {report.avgSize}
       </div>
       {report.notes && (
-        <p className="text-xs text-slate-500 mt-1">{report.notes}</p>
+        <p className="text-xs text-[var(--text-muted)] mt-1">{report.notes}</p>
       )}
     </div>
   );

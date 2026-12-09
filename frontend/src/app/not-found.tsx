@@ -12,10 +12,10 @@ export default function NotFound() {
         Aradığın sayfa taşınmış ya da hiç var olmamış olabilir. Bugünün kararına ya da mera listesine dönebilirsin.
       </p>
       <div className="mt-6 flex flex-wrap justify-center gap-3">
-        <Link href="/" className="rounded-full px-5 py-3 text-sm font-semibold text-[var(--text-primary)]" style={{ background: "var(--gradient-ocean)" }}>
+        <Link href="/" className="rounded-full px-5 py-3 text-sm font-semibold text-white" style={{ background: "var(--gradient-ocean)" }}>
           Karar masasına dön
         </Link>
-        <Link href="/spots" className="rounded-full border border-white/10 px-5 py-3 text-sm font-semibold text-[var(--text-secondary)] transition-colors hover:bg-white/[0.04] hover:text-[var(--text-primary)]">
+        <Link href="/spots" className="rounded-full border border-ink/10 px-5 py-3 text-sm font-semibold text-[var(--text-secondary)] transition-colors hover:bg-ink/[0.04] hover:text-[var(--text-primary)]">
           Meraları gör
         </Link>
       </div>
