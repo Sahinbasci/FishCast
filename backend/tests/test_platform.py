@@ -106,7 +106,7 @@ class TestHealthAndDocs:
         body = client.get("/api/v1/health").json()
         assert body["status"] == "ok"
         assert body["database"] == "ok"
-        assert body["version"] == "2.2.0"
+        assert body["version"] == "2.2.1"
 
     def test_openapi_has_oauth2_and_tag_docs(self, client):
         spec = client.get("/openapi.json").json()

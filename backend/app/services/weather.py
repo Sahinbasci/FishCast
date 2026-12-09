@@ -3,6 +3,8 @@
 Open-Meteo (hava + deniz) ve isteğe bağlı Stormglass verilerini toplar, normalize eder.
 Su verisi sırası: Stormglass (anahtar varsa) → Open-Meteo Marine (anahtarsız)
 → kalıcı önbellek (veritabanı) → MONTHLY_SEA_TEMP.
+Hava verisi sırası: Open-Meteo → kalıcı önbellekteki son başarılı ölçüm (3 saat)
+→ varsayılan değerler. Open-Meteo istekleri geçici hatalarda yeniden denenir.
 dataQuality derivation: live/cached/fallback.
 
 Units Table (INSTRUCTIONS.md):
@@ -25,6 +27,7 @@ import httpx
 
 from app.models.enums import DataQuality, PressureTrend
 from app.utils.clock import istanbul_now
+from app.utils.http import get_json_with_retry
 from app.utils.wind import degrees_to_cardinal_8
 
 logger = logging.getLogger(__name__)
@@ -36,8 +39,11 @@ ISTANBUL_LNG = 28.98
 
 # In-memory LRU cache for weather responses (avoids hammering external APIs)
 # OrderedDict for O(1) eviction, asyncio.Lock for concurrency safety
-_weather_cache: OrderedDict[str, tuple[float, WeatherData]] = OrderedDict()
-_CACHE_TTL_SECONDS = 600  # 10 minutes
+_weather_cache: OrderedDict[str, tuple[float, WeatherData]] = OrderedDict()  # key → (bitiş zamanı, veri)
+_CACHE_TTL_SECONDS = 600  # canlı veri: 10 dakika
+# Canlı olmayan sonuç (önbellekten ya da varsayılan) kısa tutulur: sağlayıcı
+# döner dönmez gerçek veriye geçilsin, tek bir başarısız istek 10 dk taşınmasın.
+_DEGRADED_CACHE_TTL_SECONDS = 60
 _MAX_CACHE_SIZE = 50  # Max entries; evict LRU when exceeded
 _cache_lock = asyncio.Lock()
 
@@ -52,8 +58,8 @@ async def _cache_get(key: str) -> WeatherData | None:
     async with _cache_lock:
         if key not in _weather_cache:
             return None
-        cached_ts, cached_data = _weather_cache[key]
-        if now_ts - cached_ts >= _CACHE_TTL_SECONDS:
+        expires_at, cached_data = _weather_cache[key]
+        if now_ts >= expires_at:
             # Expired — remove
             del _weather_cache[key]
             return None
@@ -62,19 +68,19 @@ async def _cache_get(key: str) -> WeatherData | None:
         return cached_data
 
 
-async def _cache_put(key: str, data: WeatherData) -> None:
+async def _cache_put(key: str, data: WeatherData, ttl_seconds: float = _CACHE_TTL_SECONDS) -> None:
     """Thread-safe LRU cache write with bounded size.
 
     If cache exceeds MAX_CACHE_SIZE, evicts least-recently-used (first) entry.
     """
-    now_ts = time.monotonic()
+    expires_at = time.monotonic() + ttl_seconds
     async with _cache_lock:
         # If key already exists, update and move to end
         if key in _weather_cache:
-            _weather_cache[key] = (now_ts, data)
+            _weather_cache[key] = (expires_at, data)
             _weather_cache.move_to_end(key)
         else:
-            _weather_cache[key] = (now_ts, data)
+            _weather_cache[key] = (expires_at, data)
         # Evict LRU entries (first in OrderedDict) if over limit
         while len(_weather_cache) > _MAX_CACHE_SIZE:
             _weather_cache.popitem(last=False)
@@ -268,13 +274,11 @@ async def fetch_open_meteo(
         "wind_speed_unit": "kmh",
     }
     try:
-        async with httpx.AsyncClient(timeout=10.0) as client:
-            resp = await client.get(OPEN_METEO_URL, params=params)
-            resp.raise_for_status()
-            data = resp.json()
-
-        current = data.get("current", {})
-        hourly = data.get("hourly", {})
+        data = await get_json_with_retry(OPEN_METEO_URL, params)
+        current = data.get("current") or {}
+        hourly = data.get("hourly") or {}
+        if not isinstance(current.get("wind_speed_10m"), (int, float)):
+            raise ValueError("yanıtta güncel rüzgâr verisi yok")
 
         wind_speed_kmh = current.get("wind_speed_10m", 0)
         wind_dir_deg = int(current.get("wind_direction_10m", 0))
@@ -340,10 +344,7 @@ async def fetch_open_meteo_marine(
         "cell_selection": "sea",
     }
     try:
-        async with httpx.AsyncClient(timeout=10.0) as client:
-            resp = await client.get(OPEN_METEO_MARINE_URL, params=params)
-            resp.raise_for_status()
-            current = resp.json().get("current", {})
+        current = (await get_json_with_retry(OPEN_METEO_MARINE_URL, params)).get("current") or {}
 
         sea_temp = current.get("sea_surface_temperature")
         if not isinstance(sea_temp, (int, float)):
@@ -447,6 +448,37 @@ async def set_stormglass_cache(
         logger.error("Stormglass cache yazma hatası: %s", e)
 
 
+class WeatherCache(Protocol):
+    """Son başarılı hava ölçümü önbelleği (bkz. app.services.cache_store.DbWeatherCache)."""
+
+    def get(self) -> dict[str, Any] | None:
+        """Geçerli kaydı (`ageMinutes` alanıyla) döner, yoksa None."""
+        ...
+
+    def set(self, meteo: dict[str, Any]) -> None:
+        """Son başarılı Open-Meteo ölçümünü saklar."""
+        ...
+
+
+async def _read_last_weather(weather_cache: WeatherCache | None) -> dict[str, Any] | None:
+    if weather_cache is None:
+        return None
+    try:
+        return await anyio.to_thread.run_sync(weather_cache.get)
+    except Exception as e:  # noqa: BLE001 — önbellek hatası hava verisini düşürmemeli
+        logger.error("Hava önbelleği okuma hatası: %s", e)
+        return None
+
+
+async def _write_last_weather(weather_cache: WeatherCache | None, meteo: dict[str, Any]) -> None:
+    if weather_cache is None:
+        return
+    try:
+        await anyio.to_thread.run_sync(weather_cache.set, meteo)
+    except Exception as e:  # noqa: BLE001 — önbellek hatası hava verisini düşürmemeli
+        logger.error("Hava önbelleği yazma hatası: %s", e)
+
+
 # --- Offline Fixture ---
 
 def _offline_weather() -> WeatherData:
@@ -477,17 +509,20 @@ async def get_weather(
     lat: float = ISTANBUL_LAT,
     lng: float = ISTANBUL_LNG,
     offline_mode: bool = False,
+    weather_cache: WeatherCache | None = None,
 ) -> WeatherData:
     """Tum hava ve su verilerini toplar, normalize eder.
 
     Provider priority:
-        1. Open-Meteo (hava) — fail durumunda default values
+        1. Hava: Open-Meteo (geçici hatalarda yeniden denenir) -> kalici onbellekteki
+           son basarili olcum (3 saat, dataQuality=cached) -> default values
         2. Su: Stormglass (anahtar varsa) -> Open-Meteo Marine -> kalici onbellek
            -> MONTHLY_SEA_TEMP fallback
 
     Args:
         stormglass_api_key: Stormglass API key (opsiyonel).
         sea_cache: Su verisi icin kalici onbellek (opsiyonel).
+        weather_cache: Son basarili hava olcumu icin kalici onbellek (opsiyonel).
         lat: Enlem.
         lng: Boylam.
         offline_mode: True ise external API cagrilmaz (fixture doner).
@@ -512,21 +547,32 @@ async def get_weather(
 
     # --- Open-Meteo ---
     meteo = await fetch_open_meteo(lat, lng)
-    if meteo is None:
-        # Fallback: default values
-        meteo = {
-            "windSpeedKmh": 10.0,
-            "windDirDeg": 0,
-            "pressureHpa": 1013.0,
-            "pressureChange3hHpa": 0.0,
-            "airTempC": 15.0,
-            "cloudCoverPct": 50.0,
-            "status": "fallback",
-        }
-        data_issues.append("Hava verisi alınamadı — varsayılan değerler kullanılıyor")
-        quality_flags.append("fallback")
-    else:
+    if meteo is not None:
         quality_flags.append("live")
+        await _write_last_weather(weather_cache, meteo)
+    else:
+        # Sağlayıcı yanıt vermedi: önce yakın zamandaki son başarılı ölçüm
+        last = await _read_last_weather(weather_cache)
+        if last is not None:
+            meteo = last
+            age = int(last.get("ageMinutes", 0))
+            data_issues.append(
+                f"Hava verisi: {age} dk önceki ölçüm kullanılıyor — sağlayıcı geçici olarak yanıt vermiyor"
+            )
+            quality_flags.append("cached")
+        else:
+            # Son çare: varsayılan değerler
+            meteo = {
+                "windSpeedKmh": 10.0,
+                "windDirDeg": 0,
+                "pressureHpa": 1013.0,
+                "pressureChange3hHpa": 0.0,
+                "airTempC": 15.0,
+                "cloudCoverPct": 50.0,
+                "status": "fallback",
+            }
+            data_issues.append("Hava verisi alınamadı — varsayılan değerler kullanılıyor")
+            quality_flags.append("fallback")
 
     # --- Su verisi: Stormglass (anahtar varsa) → Open-Meteo Marine (anahtarsız) ---
     sea_data = await fetch_stormglass(stormglass_api_key, lat, lng)
@@ -586,7 +632,8 @@ async def get_weather(
         air_temp_c_max=meteo.get("airTempCMax"),
     )
 
-    # Store in LRU cache (bounded, thread-safe)
-    await _cache_put(cache_key, result)
+    # Store in LRU cache (bounded, thread-safe); canlı olmayan sonuç kısa süre tutulur
+    ttl = _CACHE_TTL_SECONDS if data_quality == DataQuality.live else _DEGRADED_CACHE_TTL_SECONDS
+    await _cache_put(cache_key, result, ttl)
 
     return result

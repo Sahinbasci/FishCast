@@ -26,7 +26,7 @@ from app.core.security import decode_access_token
 from app.db import get_session
 from app.models.spot import SpotOut
 from app.models.tables import User
-from app.services.cache_store import DbSeaCache
+from app.services.cache_store import DbSeaCache, DbWeatherCache
 from app.services.reports import Identity
 from app.services.solunar import compute_solunar
 from app.services.weather import WeatherData, get_weather
@@ -191,6 +191,7 @@ async def get_conditions(request: Request, settings: SettingsDep) -> Conditions:
         stormglass_api_key=stormglass_key,
         sea_cache=DbSeaCache(request.app.state.engine),
         offline_mode=settings.offline_mode,
+        weather_cache=DbWeatherCache(request.app.state.engine),
     )
     return Conditions(weather=weather, solunar=compute_solunar(), now=istanbul_now())
 

@@ -1,6 +1,6 @@
 # FishCast Production Runbook
 
-> API 2.2.0 · contract 1.7.0 · 2026-12-08 · Barındırma: **Vercel + Neon Postgres**
+> API 2.2.1 · contract 1.7.0 · 2026-12-09 · Barındırma: **Vercel + Neon Postgres**
 
 ## Adresler
 
@@ -61,7 +61,8 @@ vercel deploy --prod          # build: pyproject.toml → uv ile kurulum, Python
 |---|---|
 | 5xx / yavaş yanıt | `vercel logs fishcast-api.vercel.app` — her satırda `rid=<X-Request-ID>`; hata yanıtındaki istek kimliğiyle eşleştirin |
 | `health.database = unavailable` | Neon panelinde compute durumu (ücretsiz planda boşta uyur, ilk istek ~1 sn gecikir) |
-| `dataQuality = fallback` | Open-Meteo (hava ya da deniz) erişilemiyor — `daySummary.dataIssues` nedeni yazar |
+| `dataQuality = cached` | Open-Meteo geçici olarak yanıt vermiyor (üç deneme de başarısız); son 3 saatteki gerçek ölçüm kullanılıyor, `dataIssues` kaç dakika önceki olduğunu yazar. 60 sn içinde yeniden denenir. |
+| `dataQuality = fallback` | Open-Meteo 3 saattir erişilemiyor ya da veritabanında hiç ölçüm yok — varsayılan değerler. Loglarda `Open-Meteo fetch hatası` satırına bakın |
 | `/decision/outlook` → 503 | Open-Meteo tahmin servisi yanıt vermiyor; bugünün kararı etkilenmez, 30 dk içinde kendiliğinden düzelir |
 | 401 her istekte | `SECRET_KEY` değiştirildiyse eski token'lar geçersizdir; yeniden giriş gerekir |
 | 429 | Hız sınırı (giriş 10/dk, kayıt 5/dk, rapor 20/dk / IP) — `Retry-After` başlığına bakın |

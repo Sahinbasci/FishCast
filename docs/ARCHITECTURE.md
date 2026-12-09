@@ -1,6 +1,6 @@
 # ARCHITECTURE.md — FishCast Teknik Mimari
 
-> Contract Version: 1.7.0 | API 2.2.0 | 2026-12-08
+> Contract Version: 1.7.0 | API 2.2.1 | 2026-12-09
 
 ## Sistem Diagramı
 ```
@@ -339,8 +339,14 @@ type WindCardinal = "N"|"NE"|"E"|"SE"|"S"|"SW"|"W"|"NW"
 ## Data Source Policy
 | Param | Provider | Fallback | TTL |
 |-------|----------|----------|-----|
-| pressure, wind, airTemp, cloud | Open-Meteo | Last cache | 1h |
-| seaTemp, wave | Open-Meteo Marine (Stormglass anahtarı varsa önce o) | Son ölçüm (DB) → MONTHLY_SEA_TEMP | 3h |
+| pressure, wind, airTemp, cloud | Open-Meteo (geçici hatada 3 deneme) | Son başarılı ölçüm (DB, `dataQuality=cached`) → varsayılan değerler | 3h |
+| seaTemp, wave | Open-Meteo Marine (Stormglass anahtarı varsa önce o; geçici hatada 3 deneme) | Son ölçüm (DB) → MONTHLY_SEA_TEMP | 3h |
 | solunar | ephem | N/A | 24h |
 
 ASLA skor üretimi atlanmaz. Fallback kullanılır, `dataQuality` buna göre set edilir.
+
+**Geçici hatalar (v2.2.1).** Open-Meteo istekleri `app/utils/http.py::get_json_with_retry` ile yapılır:
+bağlantı/zaman aşımı hataları ve 429/5xx yanıtlar 0,4 sn ve 1,2 sn beklemelerle iki kez yeniden denenir;
+diğer 4xx yanıtlar hemen hata sayılır. Bellek içi hava önbelleği canlı veriyi 10 dk, canlı olmayan sonucu
+yalnızca 60 sn tutar; böylece sağlayıcı döner dönmez gerçek veriye geçilir. Görünüm (`/decision/outlook`)
+deniz tahmini eksikken 2 dk, tamken 30 dk önbellekte kalır.

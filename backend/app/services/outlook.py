@@ -15,8 +15,6 @@ import time
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-import httpx
-
 from app.catalog import Catalog
 from app.core.versions import CONTRACT_VERSION, TIMEZONE
 from app.models.enums import DataQuality
@@ -33,11 +31,14 @@ from app.services.weather import (
     deg_to_cardinal,
 )
 from app.utils.clock import ISTANBUL_TZ, istanbul_now
+from app.utils.http import get_json_with_retry
 
 logger = logging.getLogger(__name__)
 
 MAX_DAYS = 5
 CACHE_TTL_SECONDS = 30 * 60
+# Deniz tahmini alınamadıysa görünüm (aylık ortalamayla) kısa tutulur; kaynak dönünce tamamlanır
+DEGRADED_CACHE_TTL_SECONDS = 2 * 60
 
 # (kimlik, Türkçe etiket, yerel saat)
 SLOTS: list[tuple[str, str, int]] = [("sabah", "Sabah", 7), ("ogle", "Öğle", 13), ("aksam", "Akşam", 19)]
@@ -60,10 +61,7 @@ async def _fetch_hourly(url: str, hourly: str, days: int, extra: dict[str, str] 
         **(extra or {}),
     }
     try:
-        async with httpx.AsyncClient(timeout=10.0) as client:
-            resp = await client.get(url, params=params)
-            resp.raise_for_status()
-            return resp.json().get("hourly") or None
+        return (await get_json_with_retry(url, params)).get("hourly") or None
     except Exception as e:  # noqa: BLE001 — dış API sınırı: hata → görünüm üretilemez / yedek
         logger.error("Outlook tahmin verisi alınamadı (%s): %s", url, e)
         return None
@@ -259,13 +257,13 @@ class OutlookService:
     """Görünümü üretir ve uygulama örneği başına 30 dk önbellekte tutar."""
 
     def __init__(self) -> None:
-        self._cache: dict[tuple[int, str], tuple[float, dict[str, Any]]] = {}
+        self._cache: dict[tuple[int, str], tuple[float, dict[str, Any]]] = {}  # anahtar → (bitiş, görünüm)
 
     async def get(self, catalog: Catalog, days: int, *, offline_mode: bool) -> dict[str, Any]:
         now = istanbul_now()
         key = (days, now.date().isoformat())
         cached = self._cache.get(key)
-        if cached and time.monotonic() - cached[0] < CACHE_TTL_SECONDS:
+        if cached and time.monotonic() < cached[0]:
             return cached[1]
 
         marine: dict[str, list[Any]] | None
@@ -288,5 +286,6 @@ class OutlookService:
         }
         # Yalnızca bugünün girdileri tutulur (gün değişince eski görünüm atılır)
         self._cache = {k: v for k, v in self._cache.items() if k[1] == key[1]}
-        self._cache[key] = (time.monotonic(), payload)
+        ttl = CACHE_TTL_SECONDS if marine else DEGRADED_CACHE_TTL_SECONDS
+        self._cache[key] = (time.monotonic() + ttl, payload)
         return payload

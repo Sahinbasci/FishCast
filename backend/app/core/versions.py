@@ -6,7 +6,7 @@ artık her yer buradan okur.
 
 from typing import Final
 
-APP_VERSION: Final = "2.2.0"
+APP_VERSION: Final = "2.2.1"
 """Servisin (FastAPI uygulamasının) sürümü."""
 
 CONTRACT_VERSION: Final = "1.7.0"
